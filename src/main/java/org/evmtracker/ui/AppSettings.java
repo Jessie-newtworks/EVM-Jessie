@@ -10,6 +10,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 /**
  * Where the tracker files live, kept in {@code ~/.evm-tracker/settings.properties}. A folder is usually the
  * project's SharePoint library synced to this computer (OneDrive), for example
@@ -21,6 +24,9 @@ public class AppSettings {
     public final List<File> folders = new ArrayList<File>();
     public File backupDir = new File(home, "backups");
     public String lastFile;
+    /** Set when the settings file exists but could not be read, so the app can tell the user. */
+    public String loadProblem;
+    private static final Logger LOG = LogManager.getLogger(AppSettings.class);
 
     public static AppSettings load() {
         AppSettings s = new AppSettings();
@@ -29,7 +35,11 @@ public class AppSettings {
             try {
                 InputStream in = new FileInputStream(s.file);
                 try { p.load(in); } finally { in.close(); }
-            } catch (IOException ignored) { }
+            } catch (IOException | IllegalArgumentException e) {
+                LOG.warn("Could not read " + s.file + "; starting with default settings", e);
+                s.loadProblem = "The app could not read its settings file, so your folder list and backup folder are back to the defaults.\n"
+                        + ErrorReporter.describe(e) + "\n\nAdd your folders again; the settings are saved when you do.";
+            }
         }
         for (int i = 0; ; i++) {
             String f = p.getProperty("folder." + i);

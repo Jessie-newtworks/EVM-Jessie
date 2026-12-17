@@ -93,6 +93,8 @@ public class PortfolioWindow extends JFrame {
                 status.setText("Read " + rows.size() + " of " + files.size() + "…");
             }
             @Override protected void done() {
+                try { get(); }
+                catch (Exception ex) { ErrorReporter.error(PortfolioWindow.this, "Stopped reading the folder " + folder.getName() + " part way.", ex.getCause() != null ? ex.getCause() : ex); }
                 int bad = 0;
                 for (Summary s : rows) if (s.engine == null) bad++;
                 status.setText(rows.size() + " tracker file" + (rows.size() == 1 ? "" : "s") + " in " + folder
@@ -132,9 +134,8 @@ public class PortfolioWindow extends JFrame {
             PptxExport.write(d, f);
             status.setText("Saved " + d.size() + " slides to " + f);
             TrackerApp.offerToOpen(this, f);
-        } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, "Could not save " + f.getName() + "\n\n" + ex.getMessage()
-                    + "\n\nIf it is open in PowerPoint, close it there and try again.", "Problem", JOptionPane.ERROR_MESSAGE);
+        } catch (Exception | LinkageError ex) {
+            ErrorReporter.error(this, "Could not save " + f.getName() + "\n\nIf it is open in PowerPoint, close it there and try again.", ex);
         } finally {
             setCursor(Cursor.getDefaultCursor());
         }

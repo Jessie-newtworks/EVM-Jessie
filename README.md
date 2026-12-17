@@ -1,6 +1,6 @@
 # EVM Tracker desktop app: user guide
 
-Version 0.2.1, built Dec 17, 2026. It works with Contract Performance Tracker template v7.2.
+Version 0.3.0, built Dec 17, 2026. It works with Contract Performance Tracker template v7.2.
 
 ## What it is
 
@@ -9,8 +9,8 @@ The app is a Java 8 desktop program that opens and saves the same v7.2 tracker w
 ## Running it
 
 1. You need Java 8 or newer (a JRE is enough).
-2. Copy `evm-tracker-0.2.1-all.jar` anywhere you like.
-3. Double-click it, or run `java -jar evm-tracker-0.2.1-all.jar`.
+2. Copy `evm-tracker-0.3.0-all.jar` anywhere you like.
+3. Double-click it, or run `java -jar evm-tracker-0.3.0-all.jar`.
 
 ## Pointing it at SharePoint
 
@@ -63,6 +63,12 @@ The tabs follow the workbook: Dashboard, Checks, Detail, Weekly, Forecast, CR_Lo
 - If someone else changed the file since you opened it, the app warns you before it saves. **File → Reload from disk** discards your edits and reads the file again.
 - If the save fails, the file is usually open in Excel. Close it there and save again.
 - The app warns you if the file's template version isn't v7.2.
+
+## When something goes wrong
+
+- Error messages say what failed and what to try, for example closing the file in Excel.
+- The app keeps a log in `%USERPROFILE%\.evm-tracker\logs\evm-tracker.log`, with the full details of every error. **Help → Open log folder** opens it. Send that file along when you report a problem.
+- What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Things to know
 
