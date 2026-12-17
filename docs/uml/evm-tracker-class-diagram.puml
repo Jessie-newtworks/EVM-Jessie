@@ -1,0 +1,370 @@
+@startuml evm-tracker-class-diagram
+' EVM Tracker 0.2.1 (Java 8 Swing desktop app) - class / package diagram
+' Source: jessie-newtworks/evm-jessie, branch main, src/main/java/org/evmtracker
+' Main classes and relationships only; private helpers, inner table models and renderers are left out.
+
+title EVM Tracker 0.2.1 — class diagram (org.evmtracker)
+
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam nodesep 40
+skinparam ranksep 60
+skinparam defaultFontName Arial
+skinparam classFontSize 13
+skinparam classBackgroundColor #FFFFFF
+skinparam packageBackgroundColor<<model>> #EAF2FB
+skinparam packageBackgroundColor<<io>> #FDF3E3
+skinparam packageBackgroundColor<<calc>> #EAF6EC
+skinparam packageBackgroundColor<<present>> #F3ECF8
+skinparam packageBackgroundColor<<ui>> #F5F5F5
+hide empty members
+hide stereotype
+
+' ===================================================================== ui
+package "ui  (Swing desktop UI)" <<ui>> {
+  class TrackerApp <<JFrame>> {
+    - settings : AppSettings
+    - library : LibraryPanel
+    - current : ProjectPanel
+    - lockTimer : Timer
+    + {static} main(args)
+    ~ open(File)
+    ~ save()
+    ~ portfolio(File)
+  }
+  class AppSettings {
+    + home : File
+    + folders : List<File>
+    + backupDir : File
+    + lastFile : String
+    + {static} load() : AppSettings
+    + save()
+  }
+  class LibraryPanel <<JPanel>> {
+    + LibraryPanel(AppSettings, open, portfolio)
+    + selectedFolder() : File
+    + reload()
+  }
+  class PortfolioWindow <<JFrame>> {
+    - folder : File
+    - rows : List<Summary>
+    + PortfolioWindow(owner, folder, open)
+  }
+  class ProjectContext {
+    + file : File
+    + project : Project
+    + engine : Engine
+    + lock : EditLock
+    + readOnlyReason : String
+    + listen(Listener)
+    + changed(structural)
+    + saved()
+  }
+  interface "ProjectContext.Listener" as Listener {
+    + recalculated(structural : boolean)
+  }
+  class EditLock {
+    + {static} acquire(File) : EditLock
+    + {static} otherHolder(File) : Holder
+    + touch() : boolean
+    + release()
+  }
+  class ProjectPanel <<JPanel>> {
+    + ctx : ProjectContext
+    - refreshSheets()
+  }
+  class DashboardPanel <<JPanel>>
+  class WeeklyPanel <<JPanel>>
+  class PeriodGridPanel <<JPanel>> {
+    - mode : Mode
+  }
+  enum "PeriodGridPanel.Mode" as Mode {
+    BASELINE
+    FORECAST
+  }
+  class LinesPanel <<JPanel>>
+  class ClinsPanel <<JPanel>>
+  class SetupPanel <<JPanel>>
+  class ModsPanel <<factory>> {
+    + {static} mods(ctx) : JPanel
+    + {static} crs(ctx) : JPanel
+  }
+  class SheetGridPanel <<JPanel>> {
+    + SheetGridPanel(sheet, hideRow)
+    + show(Grid)
+  }
+  class SheetLayout {
+    + sheet : String
+    + widths
+    + maxCol : int
+  }
+  class "ListTableModel<T>" as ListTableModel <<AbstractTableModel>> {
+    # rows : List<T>
+    # cols : List<Col<T>>
+    + setRows(List<T>)
+    + col(int) : Col<T>
+  }
+  class "Col<T>" as Col {
+    + title : String
+    + kind : Kind
+    + show(Object) : String
+    + parse(String) : Object
+    + editable() : boolean
+  }
+  class Tables <<utility>> {
+    + {static} table(ListTableModel) : JTable
+    + {static} withButtons(...) : JPanel
+  }
+  class Charts <<utility>> {
+    + {static} ev(Engine) : JFreeChart
+    + {static} index(Engine) : JFreeChart
+  }
+  class Thresholds <<utility>> {
+    + {static} evaluate(Engine, LocalDate) : List<Result>
+  }
+  enum "Thresholds.Level" as Level {
+    GREEN
+    AMBER
+    RED
+    NA
+  }
+  class Fmt <<utility>> {
+    + {static} money(double) : String
+    + {static} date(double) : String
+    + {static} pct(double) : String
+    + {static} parseNumber(String) : Double
+  }
+}
+
+' ================================================================ present
+package "present  (PMO review deck)" <<present>> {
+  class Summary {
+    + file : File
+    + engine : Engine
+    + contract, type, pm : String
+    + bac, eac, vac, cpi, spi : double
+    + thresholds : List<Thresholds.Result>
+    + overall : Level
+    + {static} read(File, LocalDate) : Summary
+  }
+  class Deck <<utility>> {
+    + {static} forContract(Summary) : List<Slide>
+    + {static} forPortfolio(folder, List<Summary>) : List<Slide>
+  }
+  interface "Deck.Slide" as Slide {
+    + draw(Canvas, page, pages)
+  }
+  interface Canvas {
+    W = 960
+    H = 540
+    text(...) / textTop(...)
+    rect(...) / ellipse(...)
+    image(...)
+  }
+  class G2Canvas
+  class PptxCanvas
+  class PresentWindow <<JFrame>> {
+    + {static} show(owner, List<Slide>)
+  }
+  class PptxExport <<utility>> {
+    + {static} write(List<Slide>, File)
+  }
+}
+
+' =================================================================== calc
+package "calc  (workbook formulas re-implemented in Java)" <<calc>> {
+  class Engine {
+    + project : Project
+    + timeline : Timeline
+    + forecast : Forecast
+    + detail : Detail
+    + checks : Checks
+    + {static} run(Project) : Engine
+  }
+  class Timeline {
+    + asOf : int
+    + dataDate : double
+    + pv[], ev[], ac[] : double
+    + cpi[], spi[] : double
+    + bac : double
+    + Timeline(Project)
+  }
+  class Forecast {
+    + planIn[], source[] : String
+    + estimate[] : Double
+    + finishInForce : double
+    + Forecast(Project, Timeline)
+  }
+  class Detail {
+    + g : Grid
+    + Detail(Project, Timeline, Forecast)
+  }
+  class Checks {
+    + g : Grid
+    + lookCount : int
+    + Checks(Project, Timeline, Forecast, Detail)
+    + {static} planCheck(Line, Timeline, Forecast, int) : String
+  }
+  class Grid {
+    + sheet : String
+    + set(addr, v)
+    + get(addr) : Object
+    + n(addr) : double
+    + text(addr) : String
+  }
+  class SheetViews <<utility>> {
+    + {static} lines(Engine) : Grid
+    + {static} forecast(Engine) : Grid
+    + {static} timeline(Engine) : Grid
+  }
+  class Xl <<utility>> {
+    Excel-compatible date,
+    rounding and text helpers
+  }
+}
+
+' ===================================================================== io
+package "io  (Excel workbook read / write via Apache POI)" <<io>> {
+  class TemplateReader <<utility>> {
+    + {static} read(File) : Project
+    + {static} read(Workbook) : Project
+  }
+  class TemplateWriter <<utility>> {
+    + {static} save(Project, File, backupDir)
+    + {static} write(Project, XSSFWorkbook)
+  }
+}
+
+' ================================================================== model
+package "model  (data typed into the template)" <<model>> {
+  class Project {
+    + {static} PERIODS = 265
+    + {static} MAX_LINES = 40
+    + contractType : String
+    + contractNo, customer : String
+    + popStart, popEnd : Double
+    + ffpPrice, estCost, ceiling : Double
+    + commentary[], topRisk[] : String
+    + isFfp() / isCp() / isTm() / isLoe() / isLof()
+  }
+  class Line {
+    + code, description : String
+    + clin : Object
+    + earnedBy : String
+    + baseline[] : Double
+    + hours[], cost[], progress[] : Double
+    + toGo[] : Double
+    + isNamed() / isRisk()
+  }
+  class Clin {
+    + clin : Object
+    + description : String
+    + ffpPrice, estCost, ceiling : Double
+  }
+  class Mod {
+    + date : Double
+    + ref, type : String
+    + amount : Double
+    + crNo : String
+  }
+  class ConditionReport {
+    + crNo, status, tag : String
+    + estimate : Double
+    + approvedAmount : Double
+  }
+}
+
+' ========================================================== relationships
+
+' --- model
+Project *-- "40" Line : lines
+Project *-- "0..10" Clin : clins
+Project *-- "0..100" Mod : mods / parkedMods
+Project *-- "0..200" ConditionReport : crs
+ConditionReport ..> Mod : crNo / modNo link
+
+' --- io
+TemplateReader ..> Project : <<creates>>
+TemplateWriter ..> Project : writes
+
+' --- calc pipeline
+Engine --> Project
+Engine *-- Timeline
+Engine *-- Forecast
+Engine *-- Detail
+Engine *-- Checks
+Forecast ..> Timeline
+Detail ..> Forecast
+Checks ..> Detail
+Detail *-- Grid : g
+Checks *-- Grid : g
+Timeline ..> Project
+SheetViews ..> Engine
+SheetViews ..> Grid : <<creates>>
+
+' --- ui core
+TrackerApp *-- AppSettings
+TrackerApp *-- LibraryPanel
+TrackerApp o-- ProjectPanel : current
+TrackerApp ..> PortfolioWindow : opens
+TrackerApp ..> TemplateReader : open
+TrackerApp ..> TemplateWriter : save
+TrackerApp ..> ProjectContext : <<creates>>
+LibraryPanel --> AppSettings
+ProjectContext --> Project
+ProjectContext --> Engine : recalculates via Engine.run
+ProjectContext o-- EditLock : lock
+ProjectContext o-- "*" Listener
+ProjectPanel --> ProjectContext
+
+' --- tabs inside a project window
+ProjectPanel *-- DashboardPanel
+ProjectPanel *-- WeeklyPanel
+ProjectPanel *-- "2" PeriodGridPanel : Forecast / Baseline
+ProjectPanel *-- LinesPanel
+ProjectPanel *-- ClinsPanel
+ProjectPanel *-- SetupPanel
+ProjectPanel *-- "2" SheetGridPanel : Checks / Detail
+ProjectPanel ..> ModsPanel : Mods / CR_Log tabs
+PeriodGridPanel --> Mode
+SheetGridPanel *-- SheetLayout
+SheetGridPanel ..> Grid : shows
+
+Listener <|.. DashboardPanel
+Listener <|.. WeeklyPanel
+Listener <|.. PeriodGridPanel
+Listener <|.. LinesPanel
+Listener <|.. ClinsPanel
+Listener <|.. SetupPanel
+
+LinesPanel *-- ListTableModel
+ClinsPanel *-- ListTableModel
+ModsPanel ..> ListTableModel
+ListTableModel o-- "*" Col
+LinesPanel ..> Tables
+ModsPanel ..> Tables
+DashboardPanel ..> Charts
+DashboardPanel ..> Thresholds
+Thresholds --> Level
+Charts ..> Engine
+
+' --- present
+PortfolioWindow o-- "*" Summary : rows
+PortfolioWindow ..> Deck
+PortfolioWindow ..> PresentWindow
+PortfolioWindow ..> PptxExport
+TrackerApp ..> Deck : present / export one contract
+Summary --> Engine
+Summary ..> TemplateReader
+Summary ..> Thresholds
+Deck ..> Summary
+Deck ..> "*" Slide : <<creates>>
+Deck ..> Charts
+Slide ..> Canvas : draws on
+Canvas <|.. G2Canvas
+Canvas <|.. PptxCanvas
+PresentWindow ..> G2Canvas : on screen
+PptxExport ..> PptxCanvas : to .pptx
+
+@enduml
