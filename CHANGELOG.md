@@ -4,6 +4,16 @@ How the EVM Tracker desktop app has changed from release to release. Newest firs
 Versions follow [semantic versioning](https://semver.org/): a new minor number (0.**3**.0) adds features,
 a new patch number (0.2.**1**) only fixes problems. Every release works with tracker template v7.2.
 
+## [Unreleased]
+
+### Changed
+- **The project is now all Java.** The two Python helper scripts are replaced by Java tools under `src/test/java/org/evmtracker/tools`:
+  - `MakeSample` makes test workbooks.
+  - `ExtractLayout` rebuilds the Detail and Checks screen layouts.
+
+  Building, testing and running need only Java and Maven. Making a brand-new test workbook still needs a spreadsheet program (LibreOffice or Excel) to work out its formulas once.
+- `GoldenTest` can check another folder of workbooks with `-Dgolden.dir=PATH`.
+
 ## [0.3.0] - 2026-12-17
 
 Error handling and logging. When something goes wrong, the app now says so clearly and leaves a record that can be used to find the cause.
