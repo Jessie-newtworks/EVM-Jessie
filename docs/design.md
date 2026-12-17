@@ -72,7 +72,7 @@ A weekly earned-value tracker for one contract or task order (not a certified EV
 
 ## 4. Proposed Java 8 design
 
-A class diagram of the code as built (v0.2.1) is in [`uml/evm-tracker-class-diagram.svg`](uml/evm-tracker-class-diagram.svg); its PlantUML source is [`uml/evm-tracker-class-diagram.puml`](uml/evm-tracker-class-diagram.puml). Regenerate with `java -jar plantuml.jar -tsvg -tpng docs/uml/evm-tracker-class-diagram.puml` (needs Graphviz).
+A class diagram of the code as built (v0.2.1) is in [`uml/evm-tracker-class-diagram.svg`](uml/evm-tracker-class-diagram.svg); its PlantUML source is [`uml/evm-tracker-class-diagram.puml`](uml/evm-tracker-class-diagram.puml). Regenerate with `java -jar plantuml.jar -tsvg docs/uml/evm-tracker-class-diagram.puml` (and again with `-tpng` for the PNG); PlantUML needs Graphviz installed.
 
 **Build.** Maven, Java 8 target (`maven.compiler.source/target 1.8`). Money is `BigDecimal`, dates are `java.time.LocalDate`.
 
