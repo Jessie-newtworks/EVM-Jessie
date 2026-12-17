@@ -1,5 +1,7 @@
 package org.evmtracker.io;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.CellType;
@@ -31,6 +33,7 @@ import java.nio.file.StandardCopyOption;
  * recalculate the whole workbook when it next opens the file.
  */
 public final class TemplateWriter {
+    private static final Logger LOG = LogManager.getLogger(TemplateWriter.class);
     private TemplateWriter() {}
     private static final int C0 = TemplateReader.FIRST_PERIOD_COL;
 
@@ -51,16 +54,29 @@ public final class TemplateWriter {
                 String base = file.getName().replaceFirst("(?i)\\.xlsx$", "");
                 Files.copy(file.toPath(), new File(backupDir, base + "_" + stamp + ".xlsx").toPath(), StandardCopyOption.REPLACE_EXISTING);
             }
-            File tmp = new File(file.getParentFile(), "." + file.getName() + ".saving");
+            File tmp = new File(file.getAbsoluteFile().getParentFile(), "." + file.getName() + ".saving");
+            writeThenReplace(wb, tmp, file);
+        } finally {
+            wb.close();
+        }
+    }
+
+    /** Writes to {@code tmp}, then swaps it in for {@code file}. On any failure the temporary file is removed. */
+    private static void writeThenReplace(XSSFWorkbook wb, File tmp, File file) throws IOException {
+        boolean done = false;
+        try {
             OutputStream out = new FileOutputStream(tmp);
             try { wb.write(out); } finally { out.close(); }
             try {
                 Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
             } catch (IOException atomicFailed) {
+                // Some synced or network folders cannot replace a file in one step; fall back to a plain replace.
+                LOG.warn("Could not replace " + file + " in one step (" + atomicFailed + "); replacing it directly");
                 Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
             }
+            done = true;
         } finally {
-            wb.close();
+            if (!done && tmp.exists() && !tmp.delete()) LOG.warn("Could not remove the temporary file {}", tmp);
         }
     }
 

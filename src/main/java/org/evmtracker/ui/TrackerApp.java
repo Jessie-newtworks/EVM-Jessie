@@ -1,5 +1,7 @@
 package org.evmtracker.ui;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.evmtracker.io.TemplateReader;
 import org.evmtracker.io.TemplateWriter;
 import org.evmtracker.model.Project;
@@ -14,7 +16,8 @@ import java.io.IOException;
 
 /** The desktop app: a library of tracker files on the left, the open file on the right. */
 public class TrackerApp extends JFrame {
-    public static final String VERSION = "0.2.1";
+    public static final String VERSION = "0.3.0";
+    private static final Logger LOG = LogManager.getLogger(TrackerApp.class);
     private final AppSettings settings = AppSettings.load();
     private final JPanel right = new JPanel(new BorderLayout());
     private final JLabel status = new JLabel(" ");
@@ -28,7 +31,7 @@ public class TrackerApp extends JFrame {
         super("Contract Performance Tracker");
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
         addWindowListener(new WindowAdapter() {
-            @Override public void windowClosing(WindowEvent e) { if (confirmDiscard()) { releaseLock(); dispose(); System.exit(0); } }
+            @Override public void windowClosing(WindowEvent e) { if (confirmDiscard()) { releaseLock(); LOG.info("Closed"); dispose(); System.exit(0); } }
         });
         LibraryPanel lib = new LibraryPanel(settings, this::open, this::portfolio);
         library = lib;
@@ -78,13 +81,15 @@ public class TrackerApp extends JFrame {
             }
         });
         JMenuItem exit = new JMenuItem("Exit");
-        exit.addActionListener(e -> { if (confirmDiscard()) { releaseLock(); System.exit(0); } });
+        exit.addActionListener(e -> { if (confirmDiscard()) { releaseLock(); LOG.info("Closed"); System.exit(0); } });
         file.add(open); file.add(saveItem); file.add(reload); file.addSeparator(); file.add(backups); file.addSeparator(); file.add(exit);
         JMenu help = new JMenu("Help");
         JMenuItem about = new JMenuItem("About");
         about.addActionListener(e -> JOptionPane.showMessageDialog(this,
                 "Contract Performance Tracker (desktop) " + VERSION + "\nWorks with tracker template v7.2.\nJava " + System.getProperty("java.version")));
-        help.add(about);
+        JMenuItem logs = new JMenuItem("Open log folder");
+        logs.addActionListener(e -> ErrorReporter.openLogFolder(this));
+        help.add(about); help.add(logs);
         JMenu pmo = new JMenu("PMO review");
         JMenuItem present = new JMenuItem("Present this contract");
         present.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_F5, 0));
@@ -132,8 +137,10 @@ public class TrackerApp extends JFrame {
             ctx.readOnly = readOnly;
             ctx.readOnlyReason = why;
             if (!same || readOnly) releaseLock();
+            boolean lockFailed = false;
             if (!readOnly) {
                 ctx.lock = same && current.ctx.lock != null ? current.ctx.lock : EditLock.acquire(f);
+                lockFailed = ctx.lock == null;
                 lockTimer.restart();
             }
             current = new ProjectPanel(ctx);
@@ -148,12 +155,18 @@ public class TrackerApp extends JFrame {
             right.revalidate();
             right.repaint();
             settings.lastFile = f.getAbsolutePath();
-            try { settings.save(); } catch (IOException ignored) { }
+            try { settings.save(); } catch (IOException ex) { LOG.warn("Could not remember " + f + " as the last file opened", ex); }
             updateTitle();
+            LOG.info("Opened {}{}", f, readOnly ? " read-only (" + why + ")" : "");
+            if (lockFailed)
+                ErrorReporter.warn(this, "The app could not mark " + f.getName() + " as in use, because it cannot write the small\n"
+                        + EditLock.lockFile(f).getName() + " file next to it (the folder may be read-only or still syncing).\n\n"
+                        + "You can still edit and save, but other people opening this file will not be told you are editing it.",
+                        "Could not mark the file as in use");
             if (p.templateVersion != null && !p.templateVersion.startsWith(Thresholds.CURRENT_TEMPLATE))
                 JOptionPane.showMessageDialog(this, "This file was built on template " + p.templateVersion + ". The app works out the figures the way template "
                         + Thresholds.CURRENT_TEMPLATE + " does, so they may differ from what Excel shows in this file.", "Template version", JOptionPane.WARNING_MESSAGE);
-        } catch (Exception ex) {
+        } catch (Exception | LinkageError | OutOfMemoryError ex) {
             error("Could not open " + f.getName(), ex);
         } finally {
             setCursor(Cursor.getDefaultCursor());
@@ -184,10 +197,11 @@ public class TrackerApp extends JFrame {
         try {
             TemplateWriter.save(ctx.project, ctx.file, settings.backupDir);
             ctx.saved();
+            LOG.info("Saved {}", ctx.file);
             if (ctx.lock != null) ctx.lock.touch(); else ctx.lock = EditLock.acquire(ctx.file);
             status.setText("Saved " + ctx.file.getName() + " at " + new java.text.SimpleDateFormat("h:mm a").format(new java.util.Date())
                     + ". Excel recalculates the workbook when it next opens it.");
-        } catch (Exception ex) {
+        } catch (Exception | LinkageError | OutOfMemoryError ex) {
             String hint = ex instanceof java.nio.file.FileSystemException || (ex.getMessage() != null && ex.getMessage().contains("used by another process"))
                     ? "\n\nIf the file is open in Excel, close it there and save again." : "";
             error("Could not save " + ctx.file.getName() + hint, ex);
@@ -216,8 +230,13 @@ public class TrackerApp extends JFrame {
         if (current == null || current.ctx.readOnly || current.ctx.lock == null) return;
         EditLock.Holder other = EditLock.otherHolder(current.ctx.file);
         if (other != null) status.setText("Note: " + other.describe() + ". Coordinate before saving.");
-        else current.ctx.lock.touch();
+        else if (current.ctx.lock.touch()) lockRefreshWarned = false;
+        else if (!lockRefreshWarned) {
+            lockRefreshWarned = true;
+            status.setText("Note: could not refresh the in-use marker for " + current.ctx.file.getName() + ". Others may not see you are editing it.");
+        }
     }
+    private boolean lockRefreshWarned;
 
     private void releaseLock() {
         lockTimer.stop();
@@ -240,7 +259,7 @@ public class TrackerApp extends JFrame {
             org.evmtracker.present.PptxExport.write(org.evmtracker.present.Deck.forContract(s), f);
             status.setText("Saved slides to " + f);
             offerToOpen(this, f);
-        } catch (Exception ex) {
+        } catch (Exception | LinkageError ex) {
             error("Could not save " + f.getName() + "\n\nIf it is open in PowerPoint, close it there and try again.", ex);
         }
     }
@@ -265,20 +284,27 @@ public class TrackerApp extends JFrame {
     static void offerToOpen(Component parent, File f) {
         if (!Desktop.isDesktopSupported() || !Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) return;
         if (JOptionPane.showConfirmDialog(parent, "Saved " + f.getName() + ". Open it now?", "Exported", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
-            try { Desktop.getDesktop().open(f); } catch (Exception ignored) { }
+            try { Desktop.getDesktop().open(f); }
+            catch (Exception ex) { ErrorReporter.error(parent, "Saved " + f.getName() + ", but could not open it. Open it from its folder instead.", ex); }
         }
     }
 
-    private void error(String what, Exception ex) {
-        JOptionPane.showMessageDialog(this, what + "\n\n" + ex.getClass().getSimpleName() + ": " + ex.getMessage(), "Problem", JOptionPane.ERROR_MESSAGE);
+    private void error(String what, Throwable ex) {
+        ErrorReporter.error(this, what, ex);
     }
 
     public static void main(String[] args) {
-        System.setProperty("org.apache.poi.util.POILogger", "org.apache.poi.util.NullLogger");
-        try { UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName()); } catch (Exception ignored) { }
+        LOG.info("Starting Contract Performance Tracker {} on Java {} ({} {}), user {}", VERSION, System.getProperty("java.version"),
+                System.getProperty("os.name"), System.getProperty("os.version"), System.getProperty("user.name"));
+        ErrorReporter.install(null);
+        try { UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName()); }
+        catch (Exception ex) { LOG.warn("Could not use the system look and feel; using the default", ex); }
         SwingUtilities.invokeLater(() -> {
             TrackerApp app = new TrackerApp();
+            ErrorReporter.install(app);
             app.setVisible(true);
+            if (app.settings.loadProblem != null)
+                ErrorReporter.warn(app, app.settings.loadProblem, "Settings not loaded");
             if (args.length > 0) app.open(new File(args[0]));
         });
     }

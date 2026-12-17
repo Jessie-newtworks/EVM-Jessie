@@ -11,6 +11,9 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Properties;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 /**
  * Tells other users of the app who is editing a tracker. Next to {@code Name.xlsx} the app keeps
  * {@code Name.xlsx.inuse.txt} while the file is open for editing, and touches it every few minutes. OneDrive
@@ -19,6 +22,7 @@ import java.util.Properties;
  * Sync takes a little while, so this is a courtesy, not a guarantee; the save still checks the file on disk.
  */
 public final class EditLock {
+    private static final Logger LOG = LogManager.getLogger(EditLock.class);
     public static final long REFRESH_MS = 3 * 60 * 1000L, STALE_MS = 15 * 60 * 1000L;
     public static final String SUFFIX = ".inuse.txt";
 
@@ -64,6 +68,8 @@ public final class EditLock {
             if (h.isMe() || System.currentTimeMillis() - h.heartbeat > STALE_MS) return null;
             return h;
         } catch (IOException | NumberFormatException e) {
+            // Unreadable or damaged: treat the file as free (as before), but leave a trace.
+            LOG.warn("Could not read the in-use marker " + f + "; treating the file as not in use", e);
             return null;
         }
     }
@@ -86,6 +92,7 @@ public final class EditLock {
             try { p.store(out, "Contract Performance Tracker app: this file is open for editing. Safe to delete if nobody is."); } finally { out.close(); }
             return true;
         } catch (IOException e) {
+            LOG.warn("Could not write the in-use marker " + lock, e);
             return false;
         }
     }
@@ -93,6 +100,6 @@ public final class EditLock {
     /** Removes the lock if it is still ours (someone may have taken the file over). */
     public void release() {
         Holder other = otherHolder(xlsx);
-        if (other == null) lock.delete();
+        if (other == null && lock.exists() && !lock.delete()) LOG.warn("Could not remove the in-use marker {}", lock);
     }
 }
