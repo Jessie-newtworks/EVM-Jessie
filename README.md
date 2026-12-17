@@ -1,6 +1,6 @@
 # EVM Tracker desktop app: user guide
 
-Version 0.1.0, built Dec 17, 2026. It works with Contract Performance Tracker template v7.2.
+Version 0.2.0, built Dec 17, 2026. It works with Contract Performance Tracker template v7.2.
 
 ## What it is
 
@@ -9,8 +9,8 @@ The app is a Java 8 desktop program that opens and saves the same v7.2 tracker w
 ## Running it
 
 1. You need Java 8 or newer (a JRE is enough).
-2. Copy `evm-tracker-0.1.0-all.jar` anywhere you like.
-3. Double-click it, or run `java -jar evm-tracker-0.1.0-all.jar`.
+2. Copy `evm-tracker-0.2.0-all.jar` anywhere you like.
+3. Double-click it, or run `java -jar evm-tracker-0.2.0-all.jar`.
 
 ## Pointing it at SharePoint
 
@@ -19,6 +19,34 @@ The app works on files, not on SharePoint web links. Sync the SharePoint library
 - The **Add folder…** button above the file list adds a synced folder to the tree on the left. You can add several folders. The app remembers them in `%USERPROFILE%\.evm-tracker\settings.properties`.
 - The tree lists the .xlsx files up to 4 folders deep. It skips Excel lock files (`~$…`). Type in the filter box to narrow the list.
 - Double-click a file to open it. The app reopens the last file the next time it starts.
+
+## Several people, one folder
+
+While you have a tracker open for editing, the app keeps a small note beside it, `Name.xlsx.inuse.txt`, that says who you are and on which computer. OneDrive syncs it to everyone. The note is removed when you close the file or open another one.
+
+- If someone else has the file open in the app, you're asked to **open it read-only** (the default) or **for editing anyway**.
+- Read-only means you can look, present and try what-ifs, but you can't save. A yellow bar says who has the file. Use **File → Reload from disk** when they're done.
+- If the app also finds Excel's own lock on your computer, it offers the same choice.
+- A note that hasn't been refreshed for 15 minutes (for example after a crash) is ignored. You can delete a leftover note safely.
+- The note is a courtesy, not a hard lock. Sync can take a minute, and the app can't see someone editing the workbook directly in Excel or Excel Online. For that case the existing check still applies: the app warns you before saving over a file that changed since you opened it.
+
+## Monthly PMO review
+
+- **Portfolio view.** Select a folder in the library and click **Portfolio of the selected folder (PMO review)…**, or use **PMO review → Portfolio of a folder…**. You get every tracker in the folder side by side, with:
+  - status (the worst of the Enclosure 4 thresholds, plus how many measures are at that level);
+  - BAC, EAC and VAC with the reserve;
+  - CPI, SPI and the forecast finish;
+  - who is editing each tracker.
+
+  Click a column header to sort, and double-click a row to open that tracker. The figures come from each file as it was last saved.
+- **Present (F5).** Shows the review full screen on the monitor the app is on.
+  - **Right**, **Space** or a click moves forward. **Left** or a right-click moves back. **Esc** ends the show.
+  - From the portfolio window, the deck is a summary slide followed by two slides per contract, in the order the table shows. Sort by **Status** to put the reds first.
+  - **PMO review → Present this contract** shows only the open tracker, including any unsaved what-ifs. A slide with unsaved changes says so in its footer.
+- **Export to PowerPoint.** Saves the same slides as a 16:9 .pptx file with editable text and chart pictures, so you can add or change slides before the meeting. It's offered from the portfolio window and from the **PMO review** menu.
+- **What's on the slides:**
+  - Status slide: headline figures, the thresholds marked red, amber or green, and the PM's commentary, top risk and next milestone from the Weekly sheet for the data date.
+  - Trends slide: the earned value chart and the CPI/SPI chart.
 
 ## Screens
 
@@ -41,9 +69,10 @@ The tabs follow the workbook: Dashboard, Checks, Detail, Weekly, Forecast, CR_Lo
 - **Cached values in the file.** After the app saves, the workbook's stored formula results are out of date until someone opens the file in Excel. The app tells Excel to recalculate on open. Until that happens, the SharePoint preview and anything that reads the stored values (Power BI, for example) show the old numbers.
 - **How accuracy was checked.** I filled 10 test workbooks covering all four contract types, monthly, biweekly and weekly periods, no fee, no reserve, LOF and output basis. LibreOffice recalculated each one. The app's results match all 68,333 calculated cells in each file. LibreOffice was the reference, not Excel, so a spot check of one real tracker against Excel is still worth doing.
 - **Not built yet:** period lock/issue, the file log, and MS Project import from the procedure.
+- **Keep exported decks in SharePoint.** They hold the same contract data as the trackers.
 
 ## For developers
 
 - Source: this repository (Maven project). Run `mvn package` to build the jar and run the tests, with JDK 8 or newer.
-- Packages: `model` (inputs), `calc` (the engine, which matches the workbook cell for cell), `io` (POI reader and writer), `ui` (Swing).
+- Packages: `model` (inputs), `calc` (the engine, which matches the workbook cell for cell), `io` (POI reader and writer), `present` (the slides, drawn once for both the screen and PowerPoint), `ui` (Swing).
 - `GoldenTest` compares the engine against the recalculated workbooks in `src/test/resources/golden`. `tools/make_sample.py` builds new test workbooks from the template.

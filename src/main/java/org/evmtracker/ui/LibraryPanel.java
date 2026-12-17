@@ -17,7 +17,7 @@ import java.util.function.Consumer;
 public class LibraryPanel extends JPanel {
     private static final int MAX_DEPTH = 4;
     private final AppSettings settings;
-    private final Consumer<File> open;
+    private final Consumer<File> open, portfolio;
     private final JTree tree = new JTree();
     private final JTextField filter = new JTextField();
 
@@ -27,10 +27,11 @@ public class LibraryPanel extends JPanel {
         @Override public String toString() { return label; }
     }
 
-    public LibraryPanel(AppSettings settings, Consumer<File> open) {
+    public LibraryPanel(AppSettings settings, Consumer<File> open, Consumer<File> portfolio) {
         super(new BorderLayout(4, 4));
         this.settings = settings;
         this.open = open;
+        this.portfolio = portfolio;
         JPanel top = new JPanel(new GridLayout(0, 1, 2, 2));
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
         JButton add = new JButton("Add folder…");
@@ -41,8 +42,18 @@ public class LibraryPanel extends JPanel {
         remove.addActionListener(e -> removeFolder());
         JButton refresh = new JButton("Refresh");
         refresh.addActionListener(e -> reload());
+        JButton port = new JButton("Portfolio");
+        port.setToolTipText("Every tracker in the selected folder side by side, to present or export for the PMO review");
+        port.addActionListener(e -> {
+            File d = selectedFolder();
+            if (d == null && settings.folders.size() == 1) d = settings.folders.get(0);
+            if (d == null) JOptionPane.showMessageDialog(this, "Select a folder in the list first.");
+            else portfolio.accept(d);
+        });
         buttons.add(add); buttons.add(remove); buttons.add(refresh);
         top.add(buttons);
+        port.setText("Portfolio of the selected folder (PMO review)…");
+        top.add(port);
         filter.setToolTipText("Type to filter file names");
         filter.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
             public void insertUpdate(javax.swing.event.DocumentEvent e) { reload(); }
@@ -70,6 +81,16 @@ public class LibraryPanel extends JPanel {
         hint.setForeground(Color.DARK_GRAY);
         add(hint, BorderLayout.SOUTH);
         reload();
+    }
+
+    /** The folder selected in the tree (a file's folder when a file is selected), or null. */
+    public File selectedFolder() {
+        TreePath tp = tree.getSelectionPath();
+        if (tp == null) return null;
+        Object o = ((DefaultMutableTreeNode) tp.getLastPathComponent()).getUserObject();
+        if (!(o instanceof FileNode)) return null;
+        File f = ((FileNode) o).file;
+        return f.isDirectory() ? f : f.getParentFile();
     }
 
     void addFolder() {

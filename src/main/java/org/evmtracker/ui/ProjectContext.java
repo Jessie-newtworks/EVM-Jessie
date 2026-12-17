@@ -16,6 +16,10 @@ public class ProjectContext {
     public Engine engine;
     public boolean dirty;
     public long loadedModified;
+    /** Opened while someone else was editing: edits are a what-if and cannot be saved. */
+    public boolean readOnly;
+    public String readOnlyReason;
+    public EditLock lock;
     private final List<Listener> listeners = new ArrayList<Listener>();
 
     public ProjectContext(File file, Project p) {

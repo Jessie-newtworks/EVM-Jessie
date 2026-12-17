@@ -14,20 +14,24 @@ import java.io.IOException;
 
 /** The desktop app: a library of tracker files on the left, the open file on the right. */
 public class TrackerApp extends JFrame {
-    public static final String VERSION = "0.1.0";
+    public static final String VERSION = "0.2.0";
     private final AppSettings settings = AppSettings.load();
     private final JPanel right = new JPanel(new BorderLayout());
     private final JLabel status = new JLabel(" ");
     private ProjectPanel current;
     private final JMenuItem saveItem = new JMenuItem("Save");
+    private final JLabel banner = new JLabel();
+    private final Timer lockTimer = new Timer((int) EditLock.REFRESH_MS, e -> touchLock());
+    private LibraryPanel library;
 
     public TrackerApp() {
         super("Contract Performance Tracker");
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
         addWindowListener(new WindowAdapter() {
-            @Override public void windowClosing(WindowEvent e) { if (confirmDiscard()) { dispose(); System.exit(0); } }
+            @Override public void windowClosing(WindowEvent e) { if (confirmDiscard()) { releaseLock(); dispose(); System.exit(0); } }
         });
-        LibraryPanel lib = new LibraryPanel(settings, this::open);
+        LibraryPanel lib = new LibraryPanel(settings, this::open, this::portfolio);
+        library = lib;
         JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, lib, right);
         split.setDividerLocation(300);
         right.add(welcome(), BorderLayout.CENTER);
@@ -74,27 +78,73 @@ public class TrackerApp extends JFrame {
             }
         });
         JMenuItem exit = new JMenuItem("Exit");
-        exit.addActionListener(e -> { if (confirmDiscard()) System.exit(0); });
+        exit.addActionListener(e -> { if (confirmDiscard()) { releaseLock(); System.exit(0); } });
         file.add(open); file.add(saveItem); file.add(reload); file.addSeparator(); file.add(backups); file.addSeparator(); file.add(exit);
         JMenu help = new JMenu("Help");
         JMenuItem about = new JMenuItem("About");
         about.addActionListener(e -> JOptionPane.showMessageDialog(this,
                 "Contract Performance Tracker (desktop) " + VERSION + "\nWorks with tracker template v7.2.\nJava " + System.getProperty("java.version")));
         help.add(about);
-        mb.add(file); mb.add(help);
+        JMenu pmo = new JMenu("PMO review");
+        JMenuItem present = new JMenuItem("Present this contract");
+        present.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_F5, 0));
+        present.addActionListener(e -> { if (current != null) org.evmtracker.present.PresentWindow.show(this, org.evmtracker.present.Deck.forContract(summary())); });
+        JMenuItem exp = new JMenuItem("Export this contract to PowerPoint…");
+        exp.addActionListener(e -> exportCurrent());
+        JMenuItem port = new JMenuItem("Portfolio of a folder…");
+        port.addActionListener(e -> {
+            File start = library.selectedFolder();
+            if (start == null) {
+                JFileChooser fc = new JFileChooser(settings.folders.isEmpty() ? null : settings.folders.get(0));
+                fc.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+                fc.setDialogTitle("Folder of trackers to review");
+                if (fc.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
+                start = fc.getSelectedFile();
+            }
+            portfolio(start);
+        });
+        pmo.add(port); pmo.addSeparator(); pmo.add(present); pmo.add(exp);
+        mb.add(file); mb.add(pmo); mb.add(help);
         return mb;
     }
 
     void open(File f) {
         if (!confirmDiscard()) return;
+        boolean same = current != null && current.ctx.file.equals(f);
+        String why = null;
+        EditLock.Holder h = EditLock.otherHolder(f);
+        if (h != null) why = h.describe() + ".";
+        else if (EditLock.openInExcelHere(f)) why = "Excel on this computer has the file open, so the app could not save it until Excel closes it.";
+        boolean readOnly = false;
+        if (why != null) {
+            Object[] opts = {"Open read-only", "Open for editing anyway", "Cancel"};
+            int a = JOptionPane.showOptionDialog(this, "<html><body style='width:420px'>" + f.getName() + ": " + why
+                    + "<br><br><b>Read-only</b> lets you look, present and try what-ifs, but not save.<br>"
+                    + "<b>Editing anyway</b> risks one of you overwriting the other's changes.</body></html>",
+                    "Tracker in use", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null, opts, opts[0]);
+            if (a == 2 || a == JOptionPane.CLOSED_OPTION) return;
+            readOnly = a == 0;
+        }
         setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
         try {
             Project p = TemplateReader.read(f);
             ProjectContext ctx = new ProjectContext(f, p);
+            ctx.readOnly = readOnly;
+            ctx.readOnlyReason = why;
+            if (!same || readOnly) releaseLock();
+            if (!readOnly) {
+                ctx.lock = same && current.ctx.lock != null ? current.ctx.lock : EditLock.acquire(f);
+                lockTimer.restart();
+            }
             current = new ProjectPanel(ctx);
             ctx.listen(s -> updateTitle());
             right.removeAll();
             right.add(current, BorderLayout.CENTER);
+            banner.setOpaque(true);
+            banner.setBackground(new Color(255, 236, 179));
+            banner.setBorder(BorderFactory.createEmptyBorder(6, 10, 6, 10));
+            banner.setText("<html><b>Read-only.</b> " + (why == null ? "" : why) + " You can look, present and try what-ifs; File &gt; Reload from disk to open it for editing later.</html>");
+            if (readOnly) right.add(banner, BorderLayout.NORTH);
             right.revalidate();
             right.repaint();
             settings.lastFile = f.getAbsolutePath();
@@ -113,6 +163,17 @@ public class TrackerApp extends JFrame {
     void save() {
         if (current == null) return;
         ProjectContext ctx = current.ctx;
+        if (ctx.readOnly) {
+            JOptionPane.showMessageDialog(this, ctx.file.getName() + " is open read-only, so it cannot be saved from here.\n"
+                    + "Your edits are a what-if. To make real changes, use File > Reload from disk once the other person is done.", "Read-only", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        EditLock.Holder other = EditLock.otherHolder(ctx.file);
+        if (other != null) {
+            int a = JOptionPane.showConfirmDialog(this, other.describe() + ".\nSave anyway? Whoever saves last wins.", "Tracker in use",
+                    JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+            if (a != JOptionPane.YES_OPTION) return;
+        }
         if (ctx.file.lastModified() != ctx.loadedModified) {
             int a = JOptionPane.showConfirmDialog(this, ctx.file.getName() + " has changed on disk since you opened it (someone may have edited it in Excel).\n"
                     + "Save anyway and replace their changes?\n\nChoose No, then File > Reload from disk, to keep theirs.", "File changed on disk",
@@ -123,6 +184,7 @@ public class TrackerApp extends JFrame {
         try {
             TemplateWriter.save(ctx.project, ctx.file, settings.backupDir);
             ctx.saved();
+            if (ctx.lock != null) ctx.lock.touch(); else ctx.lock = EditLock.acquire(ctx.file);
             status.setText("Saved " + ctx.file.getName() + " at " + new java.text.SimpleDateFormat("h:mm a").format(new java.util.Date())
                     + ". Excel recalculates the workbook when it next opens it.");
         } catch (Exception ex) {
@@ -146,8 +208,65 @@ public class TrackerApp extends JFrame {
     private void updateTitle() {
         if (current == null) { setTitle("Contract Performance Tracker"); return; }
         ProjectContext c = current.ctx;
-        setTitle((c.dirty ? "• " : "") + c.file.getName() + " — Contract Performance Tracker");
+        setTitle((c.dirty ? "• " : "") + (c.readOnly ? "[Read-only] " : "") + c.file.getName() + " — Contract Performance Tracker");
         status.setText(c.dirty ? "Unsaved changes (Ctrl+S to save into " + c.file.getName() + ")" : c.file.getAbsolutePath());
+    }
+
+    private void touchLock() {
+        if (current == null || current.ctx.readOnly || current.ctx.lock == null) return;
+        EditLock.Holder other = EditLock.otherHolder(current.ctx.file);
+        if (other != null) status.setText("Note: " + other.describe() + ". Coordinate before saving.");
+        else current.ctx.lock.touch();
+    }
+
+    private void releaseLock() {
+        lockTimer.stop();
+        if (current != null && current.ctx.lock != null) { current.ctx.lock.release(); current.ctx.lock = null; }
+    }
+
+    private org.evmtracker.present.Summary summary() {
+        org.evmtracker.present.Summary s = new org.evmtracker.present.Summary(current.ctx.file, current.ctx.engine, java.time.LocalDate.now());
+        s.unsaved = current.ctx.dirty;
+        return s;
+    }
+
+    private void exportCurrent() {
+        if (current == null) return;
+        org.evmtracker.present.Summary s = summary();
+        File f = choosePptx(this, current.ctx.file.getParentFile(), "PMO " + java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM"))
+                + " - " + s.contract.replaceAll("[\\\\/:*?\"<>|]", "-") + ".pptx");
+        if (f == null) return;
+        try {
+            org.evmtracker.present.PptxExport.write(org.evmtracker.present.Deck.forContract(s), f);
+            status.setText("Saved slides to " + f);
+            offerToOpen(this, f);
+        } catch (Exception ex) {
+            error("Could not save " + f.getName() + "\n\nIf it is open in PowerPoint, close it there and try again.", ex);
+        }
+    }
+
+    void portfolio(File folder) {
+        new PortfolioWindow(this, folder, this::open).setVisible(true);
+    }
+
+    /** Asks where to save a .pptx, confirming before replacing a file. */
+    static File choosePptx(Component parent, File dir, String name) {
+        JFileChooser fc = new JFileChooser(dir);
+        fc.setSelectedFile(new File(dir, name));
+        fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("PowerPoint (*.pptx)", "pptx"));
+        if (fc.showSaveDialog(parent) != JFileChooser.APPROVE_OPTION) return null;
+        File f = fc.getSelectedFile();
+        if (!f.getName().toLowerCase().endsWith(".pptx")) f = new File(f.getParentFile(), f.getName() + ".pptx");
+        if (f.exists() && JOptionPane.showConfirmDialog(parent, f.getName() + " already exists. Replace it?", "Replace", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION)
+            return null;
+        return f;
+    }
+
+    static void offerToOpen(Component parent, File f) {
+        if (!Desktop.isDesktopSupported() || !Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) return;
+        if (JOptionPane.showConfirmDialog(parent, "Saved " + f.getName() + ". Open it now?", "Exported", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
+            try { Desktop.getDesktop().open(f); } catch (Exception ignored) { }
+        }
     }
 
     private void error(String what, Exception ex) {
