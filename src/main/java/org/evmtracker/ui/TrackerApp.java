@@ -14,7 +14,7 @@ import java.io.IOException;
 
 /** The desktop app: a library of tracker files on the left, the open file on the right. */
 public class TrackerApp extends JFrame {
-    public static final String VERSION = "0.2.0";
+    public static final String VERSION = "0.2.1";
     private final AppSettings settings = AppSettings.load();
     private final JPanel right = new JPanel(new BorderLayout());
     private final JLabel status = new JLabel(" ");

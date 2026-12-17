@@ -1,6 +1,6 @@
 # EVM Tracker desktop app: user guide
 
-Version 0.2.0, built Dec 17, 2026. It works with Contract Performance Tracker template v7.2.
+Version 0.2.1, built Dec 17, 2026. It works with Contract Performance Tracker template v7.2.
 
 ## What it is
 
@@ -9,8 +9,8 @@ The app is a Java 8 desktop program that opens and saves the same v7.2 tracker w
 ## Running it
 
 1. You need Java 8 or newer (a JRE is enough).
-2. Copy `evm-tracker-0.2.0-all.jar` anywhere you like.
-3. Double-click it, or run `java -jar evm-tracker-0.2.0-all.jar`.
+2. Copy `evm-tracker-0.2.1-all.jar` anywhere you like.
+3. Double-click it, or run `java -jar evm-tracker-0.2.1-all.jar`.
 
 ## Pointing it at SharePoint
 
