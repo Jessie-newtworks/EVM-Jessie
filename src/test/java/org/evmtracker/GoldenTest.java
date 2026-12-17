@@ -32,7 +32,7 @@ public class GoldenTest {
     @Parameterized.Parameters(name = "{0}")
     public static Collection<Object[]> files() {
         List<Object[]> out = new ArrayList<Object[]>();
-        File[] fs = new File("src/test/resources/golden").listFiles();
+        File[] fs = new File(System.getProperty("golden.dir", "src/test/resources/golden")).listFiles();
         if (fs != null) for (File f : fs) if (f.getName().endsWith(".xlsx")) out.add(new Object[]{f.getName()});
         return out;
     }
@@ -42,7 +42,7 @@ public class GoldenTest {
 
     @Test
     public void engineMatchesWorkbook() throws Exception {
-        File file = new File("src/test/resources/golden", name);
+        File file = new File(System.getProperty("golden.dir", "src/test/resources/golden"), name);
         Workbook wb = WorkbookFactory.create(file, null, true);
         try {
             Project p = TemplateReader.read(wb);

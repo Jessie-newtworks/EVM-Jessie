@@ -81,4 +81,9 @@ The tabs follow the workbook: Dashboard, Checks, Detail, Weekly, Forecast, CR_Lo
 
 - Source: this repository (Maven project). Run `mvn package` to build the jar and run the tests, with JDK 8 or newer.
 - Packages: `model` (inputs), `calc` (the engine, which matches the workbook cell for cell), `io` (POI reader and writer), `present` (the slides, drawn once for both the screen and PowerPoint), `ui` (Swing).
-- `GoldenTest` compares the engine against the recalculated workbooks in `src/test/resources/golden`. `tools/make_sample.py` builds new test workbooks from the template.
+- `GoldenTest` compares the engine against the recalculated workbooks in `src/test/resources/golden`. Building and testing need only Java and Maven.
+- The project is all Java. Two developer tools live with the tests, in `src/test/java/org/evmtracker/tools`. Neither is part of the app or the jar.
+  - `MakeSample` fills a copy of the template with made-up data to make a new test workbook:
+    `mvn -q test-compile exec:java -Dexec.classpathScope=test -Dexec.mainClass=org.evmtracker.tools.MakeSample -Dexec.args="TEMPLATE.xlsx OUT.xlsx FFP"`
+  - `ExtractLayout` rebuilds the Detail and Checks screen layouts in `src/main/resources/layout` when the template changes.
+- To add a new golden file, open the `MakeSample` output in a spreadsheet program so it works out the formulas, then save it into `src/test/resources/golden`. The files here were recalculated with LibreOffice (`soffice --headless --calc --convert-to xlsx`). Excel works too. This is needed only to make new test files, never to build, test or run the app.
