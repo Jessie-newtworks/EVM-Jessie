@@ -36,7 +36,17 @@ public class ProjectContext {
     /** @param structural true when lines, CLINs or cost types changed (lists and row labels must rebuild) */
     public void changed(boolean structural) {
         dirty = true;
-        engine = Engine.run(project);
+        Engine next;
+        try {
+            next = Engine.run(project);
+        } catch (RuntimeException e) {
+            // Keep the last good figures so the screens stay consistent; the typed value is kept and can be fixed.
+            ErrorReporter.warn(null, "The figures could not be worked out after that change:\n" + ErrorReporter.describe(e)
+                    + "\n\nThe value you typed is kept, but the figures on screen are from before it."
+                    + "\nCorrect or clear the value and the figures will update.", "Figures not updated", e);
+            return;
+        }
+        engine = next;
         for (Listener l : listeners) l.recalculated(structural);
     }
     public void saved() { dirty = false; loadedModified = file.lastModified(); for (Listener l : listeners) l.recalculated(false); }

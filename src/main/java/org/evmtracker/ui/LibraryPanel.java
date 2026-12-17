@@ -117,7 +117,7 @@ public class LibraryPanel extends JPanel {
     }
 
     private void persist() {
-        try { settings.save(); } catch (IOException e) { JOptionPane.showMessageDialog(this, "Could not save the folder list: " + e.getMessage()); }
+        try { settings.save(); } catch (IOException e) { ErrorReporter.error(this, "Could not save the folder list.", e); }
     }
 
     public void reload() {

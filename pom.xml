@@ -5,7 +5,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>org.evmtracker</groupId>
   <artifactId>evm-tracker</artifactId>
-  <version>0.2.1</version>
+  <version>0.3.0</version>
   <packaging>jar</packaging>
   <name>Contract Performance Tracker (desktop)</name>
 
@@ -27,11 +27,16 @@
       <artifactId>jfreechart</artifactId>
       <version>1.5.4</version>
     </dependency>
+    <!-- logging: the app writes ~/.evm-tracker/logs/evm-tracker.log (config in src/main/resources/log4j2.xml) -->
+    <dependency>
+      <groupId>org.apache.logging.log4j</groupId>
+      <artifactId>log4j-api</artifactId>
+      <version>2.24.3</version>
+    </dependency>
     <dependency>
       <groupId>org.apache.logging.log4j</groupId>
       <artifactId>log4j-core</artifactId>
       <version>2.24.3</version>
-      <scope>runtime</scope>
     </dependency>
     <dependency>
       <groupId>junit</groupId>

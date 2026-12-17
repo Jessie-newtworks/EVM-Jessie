@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The app's log. Written to ~/.evm-tracker/logs/evm-tracker.log (Help > Open log folder),
+  kept to 5 files of 2 MB each. Override the folder with -Devmtracker.logdir=...
+-->
+<Configuration status="warn">
+  <Properties>
+    <Property name="logdir">${sys:evmtracker.logdir:-${sys:user.home}/.evm-tracker/logs}</Property>
+    <Property name="pattern">%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%t] %c{1} - %msg%n%throwable</Property>
+  </Properties>
+  <Appenders>
+    <RollingFile name="file" fileName="${logdir}/evm-tracker.log" filePattern="${logdir}/evm-tracker-%i.log">
+      <PatternLayout pattern="${pattern}"/>
+      <Policies>
+        <SizeBasedTriggeringPolicy size="2 MB"/>
+      </Policies>
+      <DefaultRolloverStrategy max="5"/>
+    </RollingFile>
+    <Console name="console" target="SYSTEM_ERR">
+      <PatternLayout pattern="${pattern}"/>
+    </Console>
+  </Appenders>
+  <Loggers>
+    <!-- POI is chatty about workbook quirks Excel itself ignores -->
+    <Logger name="org.apache.poi" level="error"/>
+    <Root level="info">
+      <AppenderRef ref="file"/>
+      <AppenderRef ref="console"/>
+    </Root>
+  </Loggers>
+</Configuration>

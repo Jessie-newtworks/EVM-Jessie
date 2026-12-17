@@ -1,5 +1,6 @@
 package org.evmtracker.present;
 
+import org.apache.logging.log4j.LogManager;
 import org.evmtracker.calc.Engine;
 import org.evmtracker.calc.Grid;
 import org.evmtracker.calc.Timeline;
@@ -29,6 +30,7 @@ public class Summary {
             Project p = TemplateReader.read(f);
             return new Summary(f, Engine.run(p), today);
         } catch (Exception | LinkageError ex) {
+            LogManager.getLogger(Summary.class).warn("Portfolio: could not read " + f, ex);
             return new Summary(f, ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getMessage());
         }
     }
