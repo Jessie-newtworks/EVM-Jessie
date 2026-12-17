@@ -6,7 +6,10 @@ import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.util.CellReference;
+import org.apache.poi.xssf.usermodel.XSSFCell;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.openxmlformats.schemas.spreadsheetml.x2006.main.CTCell;
+import org.openxmlformats.schemas.spreadsheetml.x2006.main.STCellType;
 import org.evmtracker.model.Clin;
 import org.evmtracker.model.ConditionReport;
 import org.evmtracker.model.Line;
@@ -90,10 +93,27 @@ public final class TemplateWriter {
         Cell c = cell(s, row, col);
         if (c.getCellType() == CellType.FORMULA)
             throw new IllegalStateException(s.getSheetName() + "!" + new CellReference(row, col).formatAsString() + " holds a formula; it is not an input cell.");
+        dropInlineString(c);
         if (v == null || (v instanceof String && ((String) v).isEmpty())) c.setBlank();
         else if (v instanceof Number) c.setCellValue(((Number) v).doubleValue());
         else if (v instanceof Boolean) c.setCellValue((Boolean) v);
         else c.setCellValue(v.toString());
+    }
+    /**
+     * Files last saved by a script or LibreOffice keep text inside the cell as an inline string
+     * ({@code <c t="inlineStr"><is>..</is></c>}). POI's setters write a new value beside that element without
+     * removing it, and Excel and POI keep reading the old inline text, so the edit is lost. Clearing the
+     * inline string first turns the cell into an ordinary blank cell; the new text then goes to the
+     * shared-strings table as it does for Excel-saved files.
+     */
+    static void dropInlineString(Cell c) {
+        if (!(c instanceof XSSFCell)) return;
+        CTCell ct = ((XSSFCell) c).getCTCell();
+        if (ct.isSetIs() || (ct.isSetT() && ct.getT() == STCellType.INLINE_STR)) {
+            if (ct.isSetIs()) ct.unsetIs();
+            if (ct.isSetV()) ct.unsetV();
+            if (ct.isSetT()) ct.unsetT();
+        }
     }
     static void put(Sheet s, String addr, Object v) {
         CellReference r = new CellReference(addr);
