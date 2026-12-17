@@ -1,0 +1,240 @@
+#addr	kind	bold	fmt	text
+A1	T	1	General	Checks — what to look at before trusting the numbers
+A2	T	0	General	LOOK = someone should look at it and either fix it or be able to explain it. Info = context, no action. Nothing is typed here.
+A4	T	1	General	Check
+B4	T	1	General	Result
+C4	T	1	General	Status
+D4	T	1	General	What it means and what to do
+A5	T	1	General	DATA IN HAND
+A6	T	0	General	Reported weeks
+B6	F	0	#,##0;\-#,##0;0	
+C6	F	1	General	
+D6	T	0	General	Weeks with any hours, cost or progress typed on Weekly.
+A7	T	0	General	Dashboard is looking back (Setup 'View as of' is set)
+B7	F	0	#,##0;\-#,##0;0	
+C7	F	1	General	
+D7	T	0	General	Weeks between the period in view and the latest reported week. Clear Setup 'View as of period #' to return to the latest.
+A8	T	0	General	Weeks marked preliminary, through the data date
+B8	F	0	#,##0;\-#,##0;0	
+C8	F	1	General	
+D8	T	0	General	Numbers in these weeks are provisional. Clear the Y on Weekly when the figures are final.
+A9	T	0	General	Weeks marked preliminary or close with nothing typed in them
+B9	F	0	#,##0;\-#,##0;0	
+C9	F	1	General	
+D9	T	0	General	A Y sits on a week that holds no hours, cost or progress. Type the week, or clear the mark.
+A10	T	0	General	Reported weeks after the last Costpoint close
+B10	F	0	#,##0;\-#,##0;0	
+C10	F	1	General	
+D10	T	0	General	Cost in these weeks is as reported, before the accounting close.
+A11	T	0	General	Weeks with nothing typed before the latest reported week
+B11	F	0	#,##0;\-#,##0;0	
+C11	F	1	General	
+D11	T	0	General	A skipped week, or an entry typed in a column too far to the right. Confirm which.
+A12	T	0	General	Costpoint close weeks with no cost typed
+B12	F	0	#,##0;\-#,##0;0	
+C12	F	1	General	
+D12	T	0	General	Cost is expected at every close. Type it, or clear the close mark.
+A13	T	1	General	ENTRIES
+A14	T	0	General	Hours to date went down (cells)
+B14	F	0	#,##0;\-#,##0;0	
+C14	F	1	General	
+D14	T	0	General	A lower to-date figure than the week before, or a negative week: a correction or a typing slip. Confirm it is intended.
+A15	T	0	General	Cost to date went down (cells)
+B15	F	0	#,##0;\-#,##0;0	
+C15	F	1	General	
+D15	T	0	General	As above, for cost.
+A16	T	0	General	Progress went down (cells)
+B16	F	0	#,##0;\-#,##0;0	
+C16	F	1	General	
+D16	T	0	General	Units or percent complete lower than the week before.
+A17	T	0	General	Lines above 100% (units above the total, or percent above 100%)
+B17	F	0	#,##0;\-#,##0;0	
+C17	F	1	General	
+D17	T	0	General	Earned % is capped at 100%. Raise Total units on Lines if the scope grew, or correct the entry.
+A18	T	0	General	Weeks where cost rose by more than the Setup threshold
+B18	F	0	#,##0;\-#,##0;0	
+C18	F	1	General	
+D18	T	0	General	A large single-week cost: a real invoice, a catch-up posting, or a to-date figure typed on a 'this week' basis.
+A19	T	0	General	Lines whose hours or cost to date exceed 150% of their budget
+B19	F	0	#,##0;\-#,##0;0	
+C19	F	1	General	
+D19	T	0	General	A real overrun, or to-date figures being added up as if they were weekly ones: check 'How actuals are typed' on Setup.
+A20	T	0	General	Lines with hours to date but no cost to date
+B20	F	0	#,##0;\-#,##0;0	
+C20	F	1	General	
+D20	T	0	General	Hours without their cost overstate CPI. Type the cost, or expect it at the next close.
+A21	T	1	General	LINES AND BASELINE
+A22	T	0	General	Lines with a set-up gap
+B22	F	0	#,##0;\-#,##0;0	
+C22	F	1	General	
+D22	T	0	General	See the Row check column on Lines.
+A23	T	0	General	Lines whose cost type is not on the Setup list
+B23	F	0	#,##0;\-#,##0;0	
+C23	F	1	General	
+D23	T	0	General	They are in the totals but in no row of the cost-type table. Pick a listed type or add the type on Setup.
+A24	T	0	General	Lines with actuals but no budget
+B24	F	0	#,##0;\-#,##0;0	
+C24	F	1	General	
+D24	T	0	General	Cost is being collected against a line that can earn nothing.
+A25	T	0	General	Risk lines with hours, cost, progress or a baseline plan typed
+B25	F	0	#,##0;\-#,##0;0	
+C25	F	1	General	
+D25	T	0	General	A Risk line is a priced risk, not work. If the risk has happened, put the work on a work line (growth budget if a mod covers it) and lower the risk amount.
+A26	T	0	General	Lines with hours or cost but nothing earned
+B26	F	0	#,##0;\-#,##0;0	
+C26	F	1	General	
+D26	T	0	General	Work is being charged with no progress reported. Status the line, or explain it.
+A27	T	0	General	Lines earning with no cost yet
+B27	F	0	#,##0;\-#,##0;0	
+C27	F	1	General	
+D27	T	0	General	Progress with no cost: usually vendor work or material not yet invoiced. Its cost is still to come, so check the line's ETC is not zero.
+A28	T	0	General	Lines whose hours or cost moved while progress did not (Setup window)
+B28	F	0	#,##0;\-#,##0;0	
+C28	F	1	General	
+D28	T	0	General	Earned value is lagging the charges. Status the line.
+A29	T	0	General	Lines planned as a straight line (no Baseline row typed)
+B29	F	0	#,##0;\-#,##0;0	
+C29	F	1	General	
+D29	T	0	General	PV for these lines rises evenly from baseline start to finish. Type a Baseline row where the work is not level.
+A30	T	0	General	Baseline rows that do not add up to the line's budget
+B30	F	0	#,##0;\-#,##0;0	
+C30	F	1	General	
+D30	T	0	General	The row still sets the shape of PV, but the plan and the budget disagree. Fix one of them.
+A31	T	0	General	Budget on Lines with no initial budget at all (1 = yes)
+B31	F	0	#,##0;\-#,##0;0	
+C31	F	1	General	
+D31	T	0	General	Every dollar of budget is typed as growth. Put the budgets set at award in the Initial budget columns.
+A32	T	0	General	Growth on Lines with no price, cost, ceiling or LOE mod on Mods (1 = yes)
+B32	F	0	#,##0;\-#,##0;0	
+C32	F	1	General	
+D32	T	0	General	Budget was added or removed on Lines but no mod is logged. Growth should trace to a signed mod: log it on Mods, or move the amount to the initial budget.
+A33	T	1	General	FORECAST AND RISK
+A34	T	0	General	Lines whose ETC is just the budget left (nobody has forecast them)
+B34	F	0	#,##0;\-#,##0;0	
+C34	F	1	General	
+D34	T	0	General	Type a weekly to-go plan or an ETC on Forecast. Until then the EAC for these lines is a placeholder.
+A35	T	0	General	Hours lines forecast by week with no $/hr to price them
+B35	F	0	#,##0;\-#,##0;0	
+C35	F	1	General	
+D35	T	0	General	The line has no actual rate, no budget rate and no Setup default rate, so its to-go hours are priced at zero. Type a $/hr override.
+A36	T	0	General	Lines on a typed ETC
+B36	F	0	#,##0;\-#,##0;0	
+C36	F	1	General	
+D36	T	0	General	A single figure with no weekly shape; it is spread evenly to the forecast finish.
+A37	T	0	General	To-go cells typed at or before the data date (ignored)
+B37	F	0	#,##0;\-#,##0;0	
+C37	F	1	General	
+D37	T	0	General	Normal as the weeks pass: history comes from Weekly.
+A38	T	0	General	Priced risk — worst case, all Risk lines ($)
+B38	F	0	\$#,##0;\(\$#,##0\);"-"	
+C38	F	1	General	
+D38	T	0	General	Kept out of ETC and EAC. Detail and the Dashboard show EAC with risk beside the Finance booked EAC.
+A39	T	0	General	Risk lines with no amount typed on Forecast
+B39	F	0	#,##0;\-#,##0;0	
+C39	F	1	General	
+D39	T	0	General	Type the worst-case amount in 'Typed ETC or risk ($)' on the line's Forecast row, or remove the line.
+A40	T	0	General	Finance booked EAC less the tracker EAC with priced risk ($)
+B40	F	0	\$#,##0;\(\$#,##0\);"-"	
+C40	F	1	General	
+D40	T	0	General	More than 10% apart: the forecast plus the priced risk does not support the booked EAC. Update one of them, or add the missing exposure as a Risk line with its basis. The tracker EAC holds the management reserve (accrued and estimated), and the fee on CPFF.
+A41	T	0	General	Actual cost above the Finance booked EAC ($)
+B41	F	0	\$#,##0;\(\$#,##0\);"-"	
+C41	F	1	General	
+D41	T	0	General	The booked EAC is out of date; FFP cost-to-cost revenue is overstated until it is raised.
+A42	T	0	General	Weeks since open commitments were last typed
+B42	F	0	#,##0;\-#,##0;0	
+C42	F	1	General	
+D42	T	0	General	A blank week carries the last figure forward. Commitments are part of EAC, so type the project total every week, even when it has not changed.
+A43	T	0	General	Non-labor cost posted since open commitments were last typed ($)
+B43	F	0	\$#,##0;\(\$#,##0\);"-"	
+C43	F	1	General	
+D43	T	0	General	An invoice that has posted to cost is probably still inside the carried-forward commitments figure, so EAC counts it twice. Type this week's open commitments.
+A44	T	0	General	Forecast finish after the PoP end (days)
+B44	F	0	#,##0;\-#,##0;0	
+C44	F	1	General	
+D44	T	0	General	The forecast runs past the period of performance: a PoP extension is needed, or the forecast is.
+A45	T	0	General	PoP end or forecast finish after the last week the calendar holds (days)
+B45	F	0	#,##0;\-#,##0;0	
+C45	F	1	General	
+D45	T	0	General	The workbook holds 265 periods. Work after the last one cannot be planned, reported or forecast by week. For a longer job set 'Status period frequency' on Setup to Biweekly or Monthly before the first week is typed, or ask the PMO for a longer template.
+A46	T	1	General	MANAGEMENT RESERVE
+A47	T	0	General	Management reserve factor not typed on Setup (1 = yes)
+B47	F	0	#,##0;\-#,##0;0	
+C47	F	1	General	
+D47	T	0	General	Type the factor the project carries (typically 5%), or 0 if it carries none. Until then the reserve shows as zero.
+A48	T	0	General	Years with cost posted or still to go and no escalation factor typed
+B48	F	0	#,##0;\-#,##0;0	
+C48	F	1	General	
+D48	T	0	General	A blank factor counts as 100%: that year's cost and fee are not escalated. Type 100% to confirm it, or the year's factor. Years the forecast still reaches count, because what is still to go takes the factor of its year.
+A49	T	0	General	Management reserve in the EAC ($)
+B49	F	0	\$#,##0;\(\$#,##0\);"-"	
+C49	F	1	General	
+D49	T	0	General	Labor, ODC and fee, each worked out on its own: (each year's amount × its escalation factor) × the reserve factor, accrued on what has posted and estimated on what is to go (Detail shows each component, year and line). Setup rows 85 to 87 set what it covers. The Dashboard shows every estimate without it as well.
+A50	T	1	General	CONTRACT, FEE AND GROWTH
+A51	T	0	General	Budget above the contract cost basis ($)
+B51	F	0	\$#,##0;\(\$#,##0\);"-"	
+C51	F	1	General	
+D51	T	0	General	The Lines budgets add up to more than the price, estimated cost or ceiling in force.
+A52	T	0	General	Mods logged but dated after the data date ($)
+B52	F	0	\+\$#,##0;\-\$#,##0;\$0	
+C52	F	1	General	
+D52	T	0	General	Counted in the current contract value and in profit and fee at completion; not yet in revenue, fee earned or the funds tests.
+A53	T	0	General	Mods rows with an amount but no date
+B53	F	0	#,##0;\-#,##0;0	
+C53	F	1	General	
+D53	T	0	General	An undated row counts in the current contract value but never comes into force. Type its date.
+A54	T	0	General	FFP cost-to-cost revenue has no Finance EAC to work from
+B54	F	0	#,##0;\-#,##0;0	
+C54	F	1	General	
+D54	T	0	General	Type the Finance EAC booked on Weekly.
+A55	T	0	General	CPFF: fee the Lines imply above the fixed fee typed on Setup ($)
+B55	F	0	\+\$#,##0;\-\$#,##0;\$0	
+C55	F	1	General	
+D55	T	0	General	The fee % on Setup and Lines would earn more than the fixed fee on the budget (over 1%), so the fee line reaches the fixed fee before the work is done. Lower the rates, or check the fee. Rates that earn less than the fixed fee are normal when cost is budgeted below the estimated cost: the balance drops in at completion (Detail, CPFF block). info: the excess is no more than the rates would earn on cost funded without fee (Mods), so the fee line reaching the fixed fee early is expected.
+A56	T	0	General	CPFF with no fee % on any line (1 = yes)
+B56	F	0	#,##0;\-#,##0;0	
+C56	F	1	General	
+D56	T	0	General	No cost pool is marked fee-bearing. CPFF-Completion: the fixed fee is spread over all cost. CPFF-LOE: the fee earns by hours delivered ÷ level of effort. If fee is allowed on some pools only (labor, not ODCs), set fee % by cost type on Setup.
+A57	T	0	General	T&M with labor cost but no billed labor value typed
+B57	F	0	#,##0;\-#,##0;0	
+C57	F	1	General	
+D57	T	0	General	Type the billed labor value to date on Weekly; revenue reads from it.
+A58	T	0	General	Lines pointing at a CLIN that is not on CLINs
+B58	F	0	#,##0;\-#,##0;0	
+C58	F	1	General	
+D58	T	0	General	Their figures fall outside the CLIN table.
+A59	T	0	General	Mods rows with a CLIN that is not on CLINs
+B59	F	0	#,##0;\-#,##0;0	
+C59	F	1	General	
+D59	T	0	General	Their amounts count at contract level but in no CLIN row.
+A60	T	0	General	CR_Log rows with a CLIN that is not on CLINs
+B60	F	0	#,##0;\-#,##0;0	
+C60	F	1	General	
+D60	T	0	General	For reference; growth is added up at contract level.
+A61	T	0	General	Cost-impact CRs with no estimate
+B61	F	0	#,##0;\-#,##0;0	
+C61	F	1	General	
+D61	T	0	General	They count as zero growth until priced.
+A62	T	0	General	Approved CRs missing an approval date or amount
+B62	F	0	#,##0;\-#,##0;0	
+C62	F	1	General	
+D62	T	0	General	Approved growth is added up from the approved amount and its date; without both the CR is not counted.
+A63	T	0	General	CPFF: EAC above the contract value ($)
+B63	F	0	\$#,##0;\(\$#,##0\);"-"	
+C63	F	1	General	
+D63	T	0	General	LOOK: cost at completion plus the fee no longer fits inside the contract value (more than 0.1% above). info: only the management reserve takes the EAC above it; the projected fee with the reserve is lower by that amount. See the estimated-cost overrun test on Detail before a notice is due.
+A64	T	0	General	CPFF: cost increases on Mods with neither a fee row nor the no-fee type (rows)
+B64	F	0	#,##0;\-#,##0;0	
+C64	F	1	General	
+D64	T	0	General	On a cost-plus job a cost increase is awarded with fee or without it. With fee: add a 'Fee increase' row carrying the same Mod / ACRN / ref. Without fee: change the row's type to 'Est cost increase (no fee)'. Until then the tracker cannot tell which it is.
+A65	T	0	General	Cost funded without fee that the fee cannot follow (1 = yes; FFP and T&M: rows)
+B65	F	0	#,##0;\-#,##0;0	
+C65	F	1	General	
+D65	T	0	General	Cost-plus: no fixed fee is typed on Setup, so the fee is what the line rates earn on the whole budget, including the cost funded without fee. Type the fixed fee. FFP and T&M (info): there is no fee line, so the no-fee choices count like any other price or ceiling change and any other cost-impact CR.
+A66	T	0	General	CPFF: estimated cost funded without fee, all mods logged ($)
+B66	F	0	\$#,##0;\(\$#,##0\);"-"	
+C66	F	1	General	
+D66	T	0	General	In the estimated cost and the contract value; outside the cost the fixed fee was priced on. Detail shows the split and what it does to the fee percentages.
+A67	T	1	General	Checks to look at
+B67	F	1	#,##0;\-#,##0;0	
+D67	T	0	General	This count is shown on the Dashboard.
