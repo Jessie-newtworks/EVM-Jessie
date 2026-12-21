@@ -7,7 +7,9 @@ system path and other programs can't use it.
 The build makes this folder with two tools that come with the JDK:
 
 1. `jlink` builds a cut-down Java runtime with only the modules the app uses (about 60 MB instead of the full JDK).
-2. `jpackage` puts the app jar and that runtime in one folder, with a Windows launcher, `EVM Tracker.exe`.
+2. A short training run of the app records the classes it uses in a class-data archive, `evm-tracker.jsa`, which
+   makes each start about a third faster.
+3. `jpackage` puts the app jar, the archive and that runtime in one folder, with a Windows launcher, `EVM Tracker.exe`.
 
 The app itself is the same `evm-tracker-<version>-all.jar`, compiled for Java 21. The bundled runtime comes from
 the JDK that runs the build, so that JDK must be 21 or newer.
@@ -50,6 +52,11 @@ the JDK that runs the build, so that JDK must be 21 or newer.
 
    The SBOM is in `target\evm-tracker-sbom.json` as usual. The bundled runtime's Java version and modules are listed in
    `EVM Tracker\runtime\release`.
+
+   During the build the app window opens by itself for a few seconds: that is the training run (step 2 above). It
+   opens a sample tracker, saves a copy in a temporary folder, exports slides and closes. Build from a normal desktop
+   session so it can open; if it cannot, the build still finishes, and the app makes `evm-tracker.jsa` itself the first
+   time it runs, wherever its folder is writable.
 
 4. Check it: double-click `target\jpackage\EVM Tracker\EVM Tracker.exe`, open a tracker file and save it.
 

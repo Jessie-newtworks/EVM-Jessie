@@ -10,7 +10,9 @@ The app is a Java 21 desktop program that opens and saves the same v7.2 tracker 
 
 1. You need Java 21 or newer (a JRE is enough).
 2. Copy `evm-tracker-0.3.0-all.jar` anywhere you like.
-3. Double-click it, or run `java -jar evm-tracker-0.3.0-all.jar`.
+3. Double-click it, or run `java -jar evm-tracker-0.3.0-all.jar`. Starts are about a third faster with
+   `java -XX:+AutoCreateSharedArchive -XX:SharedArchiveFile=evm-tracker.jsa -jar evm-tracker-0.3.0-all.jar`: the first run
+   writes `evm-tracker.jsa` beside the jar and later runs use it. The Windows app ([docs/windows-app.md](docs/windows-app.md)) does this already.
 
 On computers without Java 21, use the Windows app instead: a folder with `EVM Tracker.exe` and its own private Java runtime, built with `mvn package -P windows-app`. See [docs/windows-app.md](docs/windows-app.md) for building, installing and updating it.
 

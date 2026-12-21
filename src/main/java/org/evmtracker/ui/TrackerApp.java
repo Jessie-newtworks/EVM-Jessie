@@ -393,7 +393,45 @@ public class TrackerApp extends JFrame {
             app.setVisible(true);
             if (app.settings.loadProblem != null)
                 ErrorReporter.warn(app, app.settings.loadProblem, "Settings not loaded");
-            if (args.length > 0) app.open(new File(args[0]));
+            if (args.length == 2 && "--warm-up".equals(args[0])) app.warmUp(new File(args[1]));
+            else if (args.length > 0) app.open(new File(args[0]));
         });
+    }
+
+    /**
+     * Build-time training run (see the windows-app profile in pom.xml): opens a sample tracker, shows every tab,
+     * saves a copy and exports slides, then exits. Run with -XX:ArchiveClassesAtExit or AutoCreateSharedArchive,
+     * it records the classes the app uses in a class-data archive shipped with the app, so later starts are faster.
+     */
+    private void warmUp(File sample) {
+        LOG.info("Warm-up run with {}", sample);
+        open(sample);
+        Timer wait = new Timer(100, null);
+        wait.addActionListener(e -> {
+            if (busy.isBusy()) return;
+            wait.stop();
+            try {
+                if (current == null) throw new IllegalStateException("could not open " + sample);
+                JTabbedPane tabs = (JTabbedPane) current.getComponent(0);
+                for (int i = 0; i < tabs.getTabCount(); i++) {
+                    tabs.setSelectedIndex(i);
+                    tabs.paintImmediately(tabs.getBounds());
+                }
+                File tmp = File.createTempFile("evm-warmup", ".xlsx");
+                java.nio.file.Files.copy(sample.toPath(), tmp.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                TemplateWriter.save(current.ctx.project, tmp, null);
+                File pptx = File.createTempFile("evm-warmup", ".pptx");
+                org.evmtracker.present.PptxExport.write(org.evmtracker.present.Deck.forContract(summary()), pptx);
+                tmp.delete();
+                pptx.delete();
+                LOG.info("Warm-up run done");
+                releaseLock();
+                System.exit(0);
+            } catch (Exception | LinkageError ex) {
+                LOG.error("Warm-up run failed", ex);
+                System.exit(1);
+            }
+        });
+        wait.start();
     }
 }
