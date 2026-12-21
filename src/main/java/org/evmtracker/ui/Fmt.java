@@ -11,14 +11,15 @@ import java.time.format.DateTimeParseException;
 /** Display formats and the parsing of what people type. */
 public final class Fmt {
     private Fmt() {}
-    private static final DataFormatter DF = new DataFormatter();
+    /** One per thread: DataFormatter is not thread-safe, and the Portfolio works out several files at once. */
+    private static final ThreadLocal<DataFormatter> DF = ThreadLocal.withInitial(DataFormatter::new);
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("M/d/yyyy");
     private static final String[] DATE_IN = {"M/d/yyyy", "M/d/yy", "yyyy-MM-dd", "M-d-yyyy", "d MMM yyyy", "MMM d, yyyy"};
 
     /** Formats a number with an Excel number format string, as the workbook shows it. */
     public static String excel(double v, String fmt) {
         if (fmt == null || fmt.isEmpty() || "General".equals(fmt)) return general(v);
-        try { return DF.formatRawCellContents(v, 164, fmt); } catch (RuntimeException e) { return general(v); }
+        try { return DF.get().formatRawCellContents(v, 164, fmt); } catch (RuntimeException e) { return general(v); }
     }
     public static String general(double v) {
         if (v == Math.rint(v) && Math.abs(v) < 1e15) return String.valueOf((long) v);
