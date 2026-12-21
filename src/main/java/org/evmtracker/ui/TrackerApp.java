@@ -61,13 +61,13 @@ public class TrackerApp extends JFrame {
         JMenuBar mb = new JMenuBar();
         JMenu file = new JMenu("File");
         JMenuItem open = new JMenuItem("Open…");
-        open.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_O, Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
+        open.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_O, Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx()));
         open.addActionListener(e -> {
             JFileChooser fc = new JFileChooser(settings.folders.isEmpty() ? null : settings.folders.get(0));
             fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Tracker workbooks (*.xlsx)", "xlsx"));
             if (fc.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) open(fc.getSelectedFile());
         });
-        saveItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_S, Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
+        saveItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_S, Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx()));
         saveItem.addActionListener(e -> save());
         JMenuItem reload = new JMenuItem("Reload from disk");
         reload.addActionListener(e -> { if (current != null && confirmDiscard()) { current.ctx.dirty = false; open(current.ctx.file); } });
