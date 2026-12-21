@@ -4,15 +4,15 @@ Version 0.3.0, built Dec 17, 2026. It works with Contract Performance Tracker te
 
 ## What it is
 
-The app is a Java 8 desktop program that opens and saves the same v7.2 tracker workbooks you keep in SharePoint. The .xlsx file stays the record. The app reads the input cells, recalculates everything in Java, and writes only the input cells back. It never writes over a formula, so the workbook still opens and works in Excel as before.
+The app is a Java 21 desktop program that opens and saves the same v7.2 tracker workbooks you keep in SharePoint. The .xlsx file stays the record. The app reads the input cells, recalculates everything in Java, and writes only the input cells back. It never writes over a formula, so the workbook still opens and works in Excel as before.
 
 ## Running it
 
-1. You need Java 8 or newer (a JRE is enough).
+1. You need Java 21 or newer (a JRE is enough).
 2. Copy `evm-tracker-0.3.0-all.jar` anywhere you like.
 3. Double-click it, or run `java -jar evm-tracker-0.3.0-all.jar`.
 
-On computers without Java, use the Windows app instead: a folder with `EVM Tracker.exe` and its own private Java runtime, built with `mvn package -P windows-app`. See [docs/windows-app.md](docs/windows-app.md) for building, installing and updating it.
+On computers without Java 21, use the Windows app instead: a folder with `EVM Tracker.exe` and its own private Java runtime, built with `mvn package -P windows-app`. See [docs/windows-app.md](docs/windows-app.md) for building, installing and updating it.
 
 ## Pointing it at SharePoint
 
@@ -81,7 +81,7 @@ The tabs follow the workbook: Dashboard, Checks, Detail, Weekly, Forecast, CR_Lo
 
 ## For developers
 
-- Source: this repository (Maven project). Run `mvn package` to build the jar and run the tests, with JDK 8 or newer. The same build writes a CycloneDX software bill of materials to `target/evm-tracker-sbom.json` (and `.xml`) listing every bundled library, its version, license and checksums.
+- Source: this repository (Maven project). Run `mvn package` to build the jar and run the tests, with JDK 21 or newer. The same build writes a CycloneDX software bill of materials to `target/evm-tracker-sbom.json` (and `.xml`) listing every bundled library, its version, license and checksums.
 - Packages: `model` (inputs), `calc` (the engine, which matches the workbook cell for cell), `io` (POI reader and writer), `present` (the slides, drawn once for both the screen and PowerPoint), `ui` (Swing).
 - `GoldenTest` compares the engine against the recalculated workbooks in `src/test/resources/golden`. Building and testing need only Java and Maven.
 - The project is all Java. Two developer tools live with the tests, in `src/test/java/org/evmtracker/tools`. Neither is part of the app or the jar.

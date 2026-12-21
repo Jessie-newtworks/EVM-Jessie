@@ -11,8 +11,8 @@
 
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <maven.compiler.source>1.8</maven.compiler.source>
-    <maven.compiler.target>1.8</maven.compiler.target>
+    <!-- Java 21 LTS. The Windows app bundles its own Java 21 runtime (profile windows-app). -->
+    <maven.compiler.release>21</maven.compiler.release>
     <poi.version>5.5.1</poi.version>
     <log4j.version>2.25.6</log4j.version>
   </properties>
@@ -54,8 +54,8 @@
         <artifactId>maven-compiler-plugin</artifactId>
         <version>3.13.0</version>
         <configuration>
-          <!-- compile against the Java 8 API even when built on a newer JDK -->
-          <release>8</release>
+          <release>${maven.compiler.release}</release>
+          <compilerArgs><arg>-Xlint:deprecation</arg><arg>-Xlint:removal</arg></compilerArgs>
         </configuration>
       </plugin>
       <plugin>
@@ -119,7 +119,7 @@
   <profiles>
     <!--
       Windows app with its own Java runtime: mvn -P windows-app package
-      Run it on Windows with a JDK 17 or newer (21 recommended). jpackage can only build for the system it runs on.
+      Run it on Windows with JDK 21 or newer. jpackage can only build for the system it runs on.
       Result: target/jpackage/EVM Tracker/EVM Tracker.exe (a folder to copy as-is) and a zip of it.
       Steps and options: docs/windows-app.md
     -->

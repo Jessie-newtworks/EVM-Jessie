@@ -9,8 +9,8 @@ The build makes this folder with two tools that come with the JDK:
 1. `jlink` builds a cut-down Java runtime with only the modules the app uses (about 60 MB instead of the full JDK).
 2. `jpackage` puts the app jar and that runtime in one folder, with a Windows launcher, `EVM Tracker.exe`.
 
-The app itself is unchanged: it is the same `evm-tracker-<version>-all.jar`, compiled for Java 8. The bundled
-runtime comes from the JDK that runs the build (Java 21 recommended). The app's tests pass on that runtime.
+The app itself is the same `evm-tracker-<version>-all.jar`, compiled for Java 21. The bundled runtime comes from
+the JDK that runs the build, so that JDK must be 21 or newer.
 
 ## 1. Build it (once per release, on a Windows computer)
 
@@ -19,7 +19,7 @@ runtime comes from the JDK that runs the build (Java 21 recommended). The app's 
 **Needs:**
 
 - Windows 10 or 11, 64-bit
-- A JDK, version 17 or newer. Java 21 LTS is recommended, for example [Eclipse Temurin 21](https://adoptium.net/temurin/releases/?version=21&os=windows) (free). Use the latest update, since it becomes the app's runtime.
+- A JDK, version 21 (LTS) or newer, for example [Eclipse Temurin 21](https://adoptium.net/temurin/releases/?version=21&os=windows) (free). Use the latest update, since it becomes the app's runtime.
 - [Apache Maven](https://maven.apache.org/download.cgi) 3.9 or newer
 - No admin rights and no extra tools (such as WiX) are needed to build the folder
 
@@ -32,7 +32,7 @@ runtime comes from the JDK that runs the build (Java 21 recommended). The app's 
    mvn -v
    ```
 
-   Both must report the JDK you want to bundle (17 or newer). If not, set `JAVA_HOME` to that JDK.
+   Both must report the JDK you want to bundle (21 or newer). If not, set `JAVA_HOME` to that JDK.
 
 2. Build, test and package:
 
@@ -86,7 +86,7 @@ Settings, backups and logs stay in `%USERPROFILE%\.evm-tracker\`, outside the ap
 
 The folder is enough for most rollouts. If IT prefers an installer with Start menu entries and an uninstaller,
 `jpackage` can make an `.msi` from the folder. This needs the [WiX Toolset](https://wixtoolset.org/) installed on the
-build computer (WiX 3 for JDK 17 or 21):
+build computer (WiX 3 for JDK 21):
 
 ```
 jpackage --type msi --app-image "target\jpackage\EVM Tracker" --name "EVM Tracker" --app-version <version> ^
