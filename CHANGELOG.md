@@ -6,6 +6,12 @@ a new patch number (0.2.**1**) only fixes problems. Every release works with tra
 
 ## [Unreleased]
 
+### Security
+- **Libraries updated to clear every known vulnerability.** Apache POI 5.2.5 → 5.5.1 (brings Commons Compress 1.25.0 → 1.28.0), Log4j 2.24.3 → 2.25.6 and JFreeChart 1.5.4 → 1.5.6. This fixes CVE-2025-31672 (POI), CVE-2024-25710 and CVE-2024-26308 (Commons Compress), and CVE-2025-68161, CVE-2026-34477, CVE-2026-34478, CVE-2026-34479, CVE-2026-34480 and CVE-2026-49844 (Log4j). All updated libraries still run on Java 8.
+
+### Added
+- **Software bill of materials (SBOM).** `mvn package` now also writes `target/evm-tracker-sbom.json` and `.xml` (CycloneDX 1.6), listing every library inside the app jar with its version, license and checksums, for IT and security reviews.
+
 ### Changed
 - **The project is now all Java.** The two Python helper scripts are replaced by Java tools under `src/test/java/org/evmtracker/tools`:
   - `MakeSample` makes test workbooks.

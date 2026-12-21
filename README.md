@@ -79,7 +79,7 @@ The tabs follow the workbook: Dashboard, Checks, Detail, Weekly, Forecast, CR_Lo
 
 ## For developers
 
-- Source: this repository (Maven project). Run `mvn package` to build the jar and run the tests, with JDK 8 or newer.
+- Source: this repository (Maven project). Run `mvn package` to build the jar and run the tests, with JDK 8 or newer. The same build writes a CycloneDX software bill of materials to `target/evm-tracker-sbom.json` (and `.xml`) listing every bundled library, its version, license and checksums.
 - Packages: `model` (inputs), `calc` (the engine, which matches the workbook cell for cell), `io` (POI reader and writer), `present` (the slides, drawn once for both the screen and PowerPoint), `ui` (Swing).
 - `GoldenTest` compares the engine against the recalculated workbooks in `src/test/resources/golden`. Building and testing need only Java and Maven.
 - The project is all Java. Two developer tools live with the tests, in `src/test/java/org/evmtracker/tools`. Neither is part of the app or the jar.

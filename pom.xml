@@ -13,7 +13,8 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <maven.compiler.source>1.8</maven.compiler.source>
     <maven.compiler.target>1.8</maven.compiler.target>
-    <poi.version>5.2.5</poi.version>
+    <poi.version>5.5.1</poi.version>
+    <log4j.version>2.25.6</log4j.version>
   </properties>
 
   <dependencies>
@@ -25,18 +26,18 @@
     <dependency>
       <groupId>org.jfree</groupId>
       <artifactId>jfreechart</artifactId>
-      <version>1.5.4</version>
+      <version>1.5.6</version>
     </dependency>
     <!-- logging: the app writes ~/.evm-tracker/logs/evm-tracker.log (config in src/main/resources/log4j2.xml) -->
     <dependency>
       <groupId>org.apache.logging.log4j</groupId>
       <artifactId>log4j-api</artifactId>
-      <version>2.24.3</version>
+      <version>${log4j.version}</version>
     </dependency>
     <dependency>
       <groupId>org.apache.logging.log4j</groupId>
       <artifactId>log4j-core</artifactId>
-      <version>2.24.3</version>
+      <version>${log4j.version}</version>
     </dependency>
     <dependency>
       <groupId>junit</groupId>
@@ -91,6 +92,27 @@
             </configuration>
           </execution>
         </executions>
+      </plugin>
+      <plugin>
+        <!-- Software bill of materials: target/evm-tracker-sbom.json and .xml (CycloneDX), built with the jar.
+             Lists every library shipped inside the -all jar with its version, license and hashes, for IT/security review. -->
+        <groupId>org.cyclonedx</groupId>
+        <artifactId>cyclonedx-maven-plugin</artifactId>
+        <version>2.9.3</version>
+        <executions>
+          <execution>
+            <phase>package</phase>
+            <goals><goal>makeAggregateBom</goal></goals>
+          </execution>
+        </executions>
+        <configuration>
+          <projectType>application</projectType>
+          <outputFormat>all</outputFormat>
+          <outputName>evm-tracker-sbom</outputName>
+          <includeTestScope>false</includeTestScope>
+          <includeProvidedScope>false</includeProvidedScope>
+          <includeSystemScope>false</includeSystemScope>
+        </configuration>
       </plugin>
     </plugins>
   </build>
