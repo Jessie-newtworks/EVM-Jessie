@@ -13,6 +13,21 @@ public final class Tables {
     public static final Color INPUT_BG = new Color(235, 243, 255);
     public static final Color CALC_BG = new Color(246, 246, 246);
     public static final Color INPUT_FG = new Color(0, 51, 170);
+    /** The data-date (current) week on the period grids. */
+    public static final Color CURRENT_WEEK = new Color(31, 92, 168);
+
+    /** Every other row a shade darker, so a long row is easy to follow across the screen. */
+    public static Color stripe(Color base, int row) {
+        if (row % 2 == 0) return base;
+        return new Color(Math.max(0, base.getRed() - 9), Math.max(0, base.getGreen() - 8), Math.max(0, base.getBlue() - 6));
+    }
+
+    /** Bold column headings and light grid lines, the same on every table. */
+    public static void styleHeader(JTable t) {
+        t.getTableHeader().setFont(t.getTableHeader().getFont().deriveFont(Font.BOLD));
+        t.setGridColor(new Color(218, 222, 228));
+        t.setShowGrid(true);
+    }
 
     public static <T> JTable table(final ListTableModel<T> model) {
         final JTable t = new JTable(model) {
@@ -35,6 +50,7 @@ public final class Tables {
         t.setSurrendersFocusOnKeystroke(true);
         t.putClientProperty("terminateEditOnFocusLost", Boolean.TRUE);
         t.getTableHeader().setReorderingAllowed(false);
+        styleHeader(t);
         t.setDefaultRenderer(Object.class, new ColRenderer<T>(model));
         t.setDefaultEditor(Object.class, new TextEditor<T>(model));
         for (int c = 0; c < model.getColumnCount(); c++) {
@@ -54,11 +70,11 @@ public final class Tables {
             JLabel l = (JLabel) comp;
             l.setHorizontalAlignment(v instanceof Number ? SwingConstants.RIGHT : SwingConstants.LEFT);
             if (!sel) {
-                l.setBackground(col.editable() ? INPUT_BG : CALC_BG);
+                l.setBackground(stripe(col.editable() ? INPUT_BG : CALC_BG, r));
                 l.setForeground(col.editable() ? INPUT_FG : Color.BLACK);
                 String s = col.show(v);
                 if (s.startsWith("Budget left") || s.equals("LOOK") || (col.title.equals("Row check") && !s.isEmpty() && !s.equals("OK")))
-                    l.setBackground(new Color(255, 230, 170));
+                    l.setBackground(stripe(new Color(255, 230, 170), r));
             }
             return comp;
         }

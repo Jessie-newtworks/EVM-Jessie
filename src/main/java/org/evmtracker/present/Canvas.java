@@ -18,4 +18,6 @@ public interface Canvas {
     void rect(double x, double y, double w, double h, Color fill, Color line);
     void ellipse(double x, double y, double w, double h, Color fill);
     void image(BufferedImage img, double x, double y, double w, double h);
+    /** A chart: drawn as vector graphics on screen, and as a native, editable chart in PowerPoint. */
+    void chart(org.jfree.chart.JFreeChart chart, double x, double y, double w, double h);
 }

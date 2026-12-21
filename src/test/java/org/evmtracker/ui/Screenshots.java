@@ -20,7 +20,7 @@ public class Screenshots {
                 ProjectPanel pp = new ProjectPanel(ctx);
                 JFrame fr = new JFrame();
                 fr.getContentPane().add(pp);
-                fr.setSize(1500, 950);
+                fr.setSize(Integer.getInteger("w", 1500), Integer.getInteger("h", 950));
                 fr.setVisible(true);
                 JTabbedPane tabs = (JTabbedPane) pp.getComponent(0);
                 for (int i = 0; i < tabs.getTabCount(); i++) {

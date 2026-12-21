@@ -11,9 +11,10 @@
 
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <maven.compiler.source>1.8</maven.compiler.source>
-    <maven.compiler.target>1.8</maven.compiler.target>
-    <poi.version>5.2.5</poi.version>
+    <!-- Java 21 LTS. The Windows app bundles its own Java 21 runtime (profile windows-app). -->
+    <maven.compiler.release>21</maven.compiler.release>
+    <poi.version>5.5.1</poi.version>
+    <log4j.version>2.25.6</log4j.version>
   </properties>
 
   <dependencies>
@@ -25,18 +26,18 @@
     <dependency>
       <groupId>org.jfree</groupId>
       <artifactId>jfreechart</artifactId>
-      <version>1.5.4</version>
+      <version>1.5.6</version>
     </dependency>
     <!-- logging: the app writes ~/.evm-tracker/logs/evm-tracker.log (config in src/main/resources/log4j2.xml) -->
     <dependency>
       <groupId>org.apache.logging.log4j</groupId>
       <artifactId>log4j-api</artifactId>
-      <version>2.24.3</version>
+      <version>${log4j.version}</version>
     </dependency>
     <dependency>
       <groupId>org.apache.logging.log4j</groupId>
       <artifactId>log4j-core</artifactId>
-      <version>2.24.3</version>
+      <version>${log4j.version}</version>
     </dependency>
     <dependency>
       <groupId>junit</groupId>
@@ -53,8 +54,8 @@
         <artifactId>maven-compiler-plugin</artifactId>
         <version>3.13.0</version>
         <configuration>
-          <!-- compile against the Java 8 API even when built on a newer JDK -->
-          <release>8</release>
+          <release>${maven.compiler.release}</release>
+          <compilerArgs><arg>-Xlint:deprecation</arg><arg>-Xlint:removal</arg></compilerArgs>
         </configuration>
       </plugin>
       <plugin>
@@ -84,7 +85,7 @@
                   <artifact>*:*</artifact>
                   <excludes>
                     <exclude>META-INF/*.SF</exclude><exclude>META-INF/*.DSA</exclude><exclude>META-INF/*.RSA</exclude>
-                    <exclude>module-info.class</exclude>
+                    <exclude>module-info.class</exclude><exclude>META-INF/versions/*/module-info.class</exclude>
                   </excludes>
                 </filter>
               </filters>
@@ -92,6 +93,112 @@
           </execution>
         </executions>
       </plugin>
+      <plugin>
+        <!-- Software bill of materials: target/evm-tracker-sbom.json and .xml (CycloneDX), built with the jar.
+             Lists every library shipped inside the -all jar with its version, license and hashes, for IT/security review. -->
+        <groupId>org.cyclonedx</groupId>
+        <artifactId>cyclonedx-maven-plugin</artifactId>
+        <version>2.9.3</version>
+        <executions>
+          <execution>
+            <phase>package</phase>
+            <goals><goal>makeAggregateBom</goal></goals>
+          </execution>
+        </executions>
+        <configuration>
+          <projectType>application</projectType>
+          <outputFormat>all</outputFormat>
+          <outputName>evm-tracker-sbom</outputName>
+          <includeTestScope>false</includeTestScope>
+          <includeProvidedScope>false</includeProvidedScope>
+          <includeSystemScope>false</includeSystemScope>
+        </configuration>
+      </plugin>
     </plugins>
   </build>
+  <profiles>
+    <!--
+      Windows app with its own Java runtime: mvn -P windows-app package
+      Run it on Windows with JDK 21 or newer. jpackage can only build for the system it runs on.
+      Result: target/jpackage/EVM Tracker/EVM Tracker.exe (a folder to copy as-is) and a zip of it.
+      Steps and options: docs/windows-app.md
+    -->
+    <profile>
+      <id>windows-app</id>
+      <properties>
+        <app.name>EVM Tracker</app.name>
+        <!-- From jdeps on the -all jar. Re-check with: jdeps -multi-release 21 -print-module-deps -ignore-missing-deps -->
+        <app.modules>java.base,java.compiler,java.desktop,java.management,java.naming,java.scripting,java.security.jgss,java.sql,java.xml.crypto,jdk.unsupported</app.modules>
+        <app.jdk.bin>${java.home}/bin</app.jdk.bin>
+        <app.work>${project.build.directory}/jpackage</app.work>
+      </properties>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-antrun-plugin</artifactId>
+            <version>3.2.0</version>
+            <executions>
+              <execution>
+                <id>windows-app</id>
+                <!-- after the shade plugin has made the -all jar in the package phase -->
+                <phase>package</phase>
+                <goals><goal>run</goal></goals>
+                <configuration>
+                  <target>
+                    <delete dir="${app.work}"/>
+                    <copy file="${project.build.directory}/evm-tracker-${project.version}-all.jar" todir="${app.work}/input"/>
+                    <!-- 1. a private Java runtime holding only the modules the app uses -->
+                    <exec executable="${app.jdk.bin}/jlink" failonerror="true">
+                      <arg value="--add-modules"/><arg value="${app.modules}"/>
+                      <arg value="--strip-debug"/><arg value="--no-header-files"/><arg value="--no-man-pages"/>
+                      <arg value="--compress=2"/>
+                      <!-- the runtime's own class-data archive: faster starts, and the base the app's archive builds on -->
+                      <arg value="--generate-cds-archive"/>
+                      <arg value="--output"/><arg value="${app.work}/runtime"/>
+                    </exec>
+                    <!-- 1b. a training run that records the classes the app uses in evm-tracker.jsa (a class-data
+                         archive, about a third off each start). It opens a sample tracker, shows every tab, saves a
+                         copy and exports slides, then exits; it needs a desktop session. If it fails, the build goes
+                         on and the app makes the archive itself on first start where its folder is writable. -->
+                    <copy file="${project.basedir}/samples/raw_CPFF-Completion.xlsx" tofile="${app.work}/warmup/sample.xlsx"/>
+                    <exec executable="${app.work}/runtime/bin/java" failonerror="false" timeout="180000">
+                      <arg value="-Duser.home=${app.work}/warmup"/>
+                      <arg value="-XX:ArchiveClassesAtExit=${app.work}/input/evm-tracker.jsa"/>
+                      <arg value="-Xlog:cds=off"/><arg value="-Xlog:cds+dynamic=off"/>
+                      <arg value="-jar"/><arg value="${app.work}/input/evm-tracker-${project.version}-all.jar"/>
+                      <arg value="--warm-up"/><arg value="${app.work}/warmup/sample.xlsx"/>
+                    </exec>
+                    <!-- 2. the app folder with its launcher (EVM Tracker.exe on Windows) -->
+                    <exec executable="${app.jdk.bin}/jpackage" failonerror="true">
+                      <arg value="--type"/><arg value="app-image"/>
+                      <arg value="--name"/><arg value="${app.name}"/>
+                      <arg value="--app-version"/><arg value="${project.version}"/>
+                      <arg value="--vendor"/><arg value="EVM Tracker"/>
+                      <arg value="--description"/><arg value="Contract Performance Tracker"/>
+                      <arg value="--input"/><arg value="${app.work}/input"/>
+                      <arg value="--main-jar"/><arg value="evm-tracker-${project.version}-all.jar"/>
+                      <arg value="--main-class"/><arg value="org.evmtracker.ui.TrackerApp"/>
+                      <arg value="--runtime-image"/><arg value="${app.work}/runtime"/>
+                      <arg value="--java-options"/><arg value="-Xmx1g"/>
+                      <!-- use the archive from the training run; remake it if it is missing or stale and the folder is writable -->
+                      <arg value="--java-options"/><arg value="-XX:+AutoCreateSharedArchive"/>
+                      <arg value="--java-options"/><arg value="-XX:SharedArchiveFile=$APPDIR/evm-tracker.jsa"/>
+                      <arg value="--java-options"/><arg value="-Xlog:cds=off"/>
+                      <arg value="--java-options"/><arg value="-Xlog:cds+dynamic=off"/>
+                      <arg value="--dest"/><arg value="${app.work}"/>
+                    </exec>
+                    <!-- 3. a zip of the folder for hand-off to IT -->
+                    <!-- a zipfileset, because an includes pattern would split the name at its space -->
+                    <zip destfile="${app.work}/EVM-Tracker-${project.version}-app.zip"><zipfileset dir="${app.work}/${app.name}" prefix="${app.name}"/></zip>
+                    <checksum file="${app.work}/EVM-Tracker-${project.version}-app.zip" algorithm="SHA-256" fileext=".sha256"/>
+                  </target>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

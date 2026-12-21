@@ -24,6 +24,9 @@ public class AppSettings {
     public final List<File> folders = new ArrayList<File>();
     public File backupDir = new File(home, "backups");
     public String lastFile;
+    /** The main window's last position and size (null until the app has been closed once), and whether it was maximized. */
+    public java.awt.Rectangle windowBounds;
+    public boolean windowMaximized;
     /** Set when the settings file exists but could not be read, so the app can tell the user. */
     public String loadProblem;
     private static final Logger LOG = LogManager.getLogger(AppSettings.class);
@@ -48,6 +51,17 @@ public class AppSettings {
         }
         if (p.getProperty("backupDir") != null) s.backupDir = new File(p.getProperty("backupDir"));
         s.lastFile = p.getProperty("lastFile");
+        String wb = p.getProperty("window.bounds");
+        if (wb != null) {
+            try {
+                String[] v = wb.split(",");
+                s.windowBounds = new java.awt.Rectangle(Integer.parseInt(v[0].trim()), Integer.parseInt(v[1].trim()),
+                        Integer.parseInt(v[2].trim()), Integer.parseInt(v[3].trim()));
+            } catch (RuntimeException e) {
+                LOG.warn("Ignoring the saved window position '{}'", wb);
+            }
+        }
+        s.windowMaximized = "true".equals(p.getProperty("window.maximized"));
         return s;
     }
 
@@ -57,6 +71,9 @@ public class AppSettings {
         for (int i = 0; i < folders.size(); i++) p.setProperty("folder." + i, folders.get(i).getAbsolutePath());
         p.setProperty("backupDir", backupDir.getAbsolutePath());
         if (lastFile != null) p.setProperty("lastFile", lastFile);
+        if (windowBounds != null)
+            p.setProperty("window.bounds", windowBounds.x + "," + windowBounds.y + "," + windowBounds.width + "," + windowBounds.height);
+        p.setProperty("window.maximized", String.valueOf(windowMaximized));
         OutputStream out = new FileOutputStream(file);
         try { p.store(out, "Contract Performance Tracker (desktop) settings"); } finally { out.close(); }
     }

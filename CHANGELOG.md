@@ -6,13 +6,35 @@ a new patch number (0.2.**1**) only fixes problems. Every release works with tra
 
 ## [Unreleased]
 
+### Security
+- **Libraries updated to clear every known vulnerability.** Apache POI 5.2.5 → 5.5.1 (brings Commons Compress 1.25.0 → 1.28.0), Log4j 2.24.3 → 2.25.6 and JFreeChart 1.5.4 → 1.5.6. This fixes CVE-2025-31672 (POI), CVE-2024-25710 and CVE-2024-26308 (Commons Compress), and CVE-2025-68161, CVE-2026-34477, CVE-2026-34478, CVE-2026-34479, CVE-2026-34480 and CVE-2026-49844 (Log4j). All updated libraries also run on Java 21.
+
+### Added
+- **Windows app with its own Java runtime.** `mvn package -P windows-app` (run on Windows with JDK 21 or newer) builds a folder with `EVM Tracker.exe` and a cut-down private Java runtime, plus a zip and its SHA-256 checksum, so computers need no Java installed. Steps in `docs/windows-app.md`.
+- **Software bill of materials (SBOM).** `mvn package` now also writes `target/evm-tracker-sbom.json` and `.xml` (CycloneDX 1.6), listing every library inside the app jar with its version, license and checksums, for IT and security reviews.
+
 ### Changed
+- **The app now needs Java 21 (was Java 8).** It is compiled for Java 21 LTS, which gets security fixes for years longer than Java 8 and is what current libraries are moving to. It also gives sharper windows and charts on high-resolution screens. Computers without Java 21 use the Windows app above, which brings its own Java 21. Replaced the deprecated menu-shortcut call with its current form.
 - **The project is now all Java.** The two Python helper scripts are replaced by Java tools under `src/test/java/org/evmtracker/tools`:
   - `MakeSample` makes test workbooks.
   - `ExtractLayout` rebuilds the Detail and Checks screen layouts.
 
   Building, testing and running need only Java and Maven. Making a brand-new test workbook still needs a spreadsheet program (LibreOffice or Excel) to work out its formulas once.
 - `GoldenTest` can check another folder of workbooks with `-Dgolden.dir=PATH`.
+
+### Faster
+- **Files open about five times faster, with half the memory.** The app now reads only the eight input sheets, streamed straight from the file, and skips the calculated sheets that make up most of a tracker. The sample tracker reads in about 80 ms instead of 450 ms once the app has warmed up, and a tracker opens in a 48 MB memory budget where it needed more than 96 MB. If a file cannot be streamed, the app loads the whole workbook as before.
+- **Opening and saving no longer freeze the window.** Both run in the background behind a progress note, which also blocks edits until the save is done. The log records how long each open and save took.
+- **The Portfolio reads four files at a time.** A folder of 27 sample trackers loads in about 3 s instead of 13 s. Rows still appear in folder order.
+- **The library filter no longer rescans the folders on every keystroke.** Folders are read in the background at start-up, on Refresh, and when one is added or removed, and the filter works on that list.
+- **Faster start-up for the Windows app.** The build records the classes the app uses in a class-data archive (`evm-tracker.jsa`) during a short training run, and the app's private runtime gets one of its own. Opening the app with a tracker takes about 1.2 s instead of 1.7 s on the test machine. The README shows how to get the same with `java -jar`.
+
+### Looks
+- **Dashboard status at a glance.** A RED / AMBER / GREEN badge with the count sits beside the contract title. Thresholds are tinted chips, and favorable or unfavorable tiles get a green or red edge. Tile rows go from six to three across on narrower windows instead of being cut off. After an edit, figures update in place, so the page no longer flickers or jumps back to the top.
+- **Clearer charts.** Money axes are in short form ($1.2M), and the earned-value chart has dashed lines at the data date and the PoP end. The CPI/SPI scale fits the trend instead of the wild first weeks, with a note when those run off the scale, and the band below 0.95 is shaded.
+- **Native PowerPoint charts.** Exported PMO slides have real, editable PowerPoint charts instead of pictures, and present mode draws charts as sharp vector graphics.
+- **Windows fit the screen.** The main window fits the screen the first time (it used to open larger than a 1366×768 laptop screen), then reopens where it was last closed. The Portfolio window also fits its screen.
+- **Table polish.** Striped rows and bold headings on the tables, the data-date week outlined in blue on Baseline and Forecast, and the Weekly tab next to the Dashboard.
 
 ## [0.3.0] - 2026-12-17
 
