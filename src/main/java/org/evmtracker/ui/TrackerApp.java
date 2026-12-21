@@ -26,24 +26,45 @@ public class TrackerApp extends JFrame {
     private final JLabel banner = new JLabel();
     private final Timer lockTimer = new Timer((int) EditLock.REFRESH_MS, e -> touchLock());
     private LibraryPanel library;
+    private final BusyCover busy = new BusyCover();
 
     public TrackerApp() {
         super("Contract Performance Tracker");
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
         addWindowListener(new WindowAdapter() {
-            @Override public void windowClosing(WindowEvent e) { if (confirmDiscard()) { releaseLock(); LOG.info("Closed"); dispose(); System.exit(0); } }
+            @Override public void windowClosing(WindowEvent e) { whenSafeToDiscard(TrackerApp.this::exitApp); }
         });
         LibraryPanel lib = new LibraryPanel(settings, this::open, this::portfolio);
         library = lib;
         JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, lib, right);
-        split.setDividerLocation(300);
+                lib.setMinimumSize(new Dimension(180, 0));
         right.add(welcome(), BorderLayout.CENTER);
         getContentPane().add(split, BorderLayout.CENTER);
         status.setBorder(BorderFactory.createEmptyBorder(2, 6, 2, 6));
         getContentPane().add(status, BorderLayout.SOUTH);
         setJMenuBar(menus());
-        setSize(1500, 950);
-        setLocationByPlatform(true);
+        setGlassPane(busy);
+        placeWindow();
+        split.setDividerLocation(Math.max(200, Math.min(300, getWidth() / 5)));
+    }
+
+    /** Reopens where it was last closed, or fits the screen the first time (laptop screens can be smaller than 1500×950). */
+    private void placeWindow() {
+        Rectangle b = settings.windowBounds;
+        Rectangle screen = Screens.usable(null);
+        if (b != null && Screens.onSomeScreen(b)) {
+            setBounds(b.x, b.y, Math.min(b.width, Math.max(screen.width, 800)), Math.min(b.height, Math.max(screen.height, 600)));
+        } else {
+            Screens.fit(this, 1500, 950, 0.94, null);
+        }
+        if (settings.windowMaximized) setExtendedState(getExtendedState() | MAXIMIZED_BOTH);
+        setMinimumSize(new Dimension(Math.min(900, screen.width), Math.min(600, screen.height)));
+    }
+
+    private void rememberWindow() {
+        settings.windowMaximized = (getExtendedState() & MAXIMIZED_BOTH) == MAXIMIZED_BOTH;
+        if (!settings.windowMaximized) settings.windowBounds = getBounds();
+        try { settings.save(); } catch (IOException ex) { LOG.warn("Could not remember the window position", ex); }
     }
 
     private JComponent welcome() {
@@ -70,7 +91,7 @@ public class TrackerApp extends JFrame {
         saveItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_S, Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx()));
         saveItem.addActionListener(e -> save());
         JMenuItem reload = new JMenuItem("Reload from disk");
-        reload.addActionListener(e -> { if (current != null && confirmDiscard()) { current.ctx.dirty = false; open(current.ctx.file); } });
+        reload.addActionListener(e -> { if (current != null) { File f = current.ctx.file; whenSafeToDiscard(() -> openNow(f)); } });
         JMenuItem backups = new JMenuItem("Backup folder…");
         backups.addActionListener(e -> {
             JFileChooser fc = new JFileChooser(settings.backupDir);
@@ -81,7 +102,7 @@ public class TrackerApp extends JFrame {
             }
         });
         JMenuItem exit = new JMenuItem("Exit");
-        exit.addActionListener(e -> { if (confirmDiscard()) { releaseLock(); LOG.info("Closed"); System.exit(0); } });
+        exit.addActionListener(e -> whenSafeToDiscard(this::exitApp));
         file.add(open); file.add(saveItem); file.add(reload); file.addSeparator(); file.add(backups); file.addSeparator(); file.add(exit);
         JMenu help = new JMenu("Help");
         JMenuItem about = new JMenuItem("About");
@@ -113,14 +134,24 @@ public class TrackerApp extends JFrame {
         return mb;
     }
 
+    /** Opens a tracker, first offering to save unsaved changes to the one open now. */
     void open(File f) {
-        if (!confirmDiscard()) return;
+        if (busy.isBusy()) return;
+        whenSafeToDiscard(() -> openNow(f));
+    }
+
+    /**
+     * Opens a tracker without asking about unsaved changes. The file is read and calculated on a background
+     * thread, with the window covered by a progress note, so the app stays responsive on slow or synced folders.
+     */
+    private void openNow(File f) {
+        if (busy.isBusy()) return;
         boolean same = current != null && current.ctx.file.equals(f);
         String why = null;
         EditLock.Holder h = EditLock.otherHolder(f);
         if (h != null) why = h.describe() + ".";
         else if (EditLock.openInExcelHere(f)) why = "Excel on this computer has the file open, so the app could not save it until Excel closes it.";
-        boolean readOnly = false;
+        boolean ro = false;
         if (why != null) {
             Object[] opts = {"Open read-only", "Open for editing anyway", "Cancel"};
             int a = JOptionPane.showOptionDialog(this, "<html><body style='width:420px'>" + f.getName() + ": " + why
@@ -128,53 +159,83 @@ public class TrackerApp extends JFrame {
                     + "<b>Editing anyway</b> risks one of you overwriting the other's changes.</body></html>",
                     "Tracker in use", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null, opts, opts[0]);
             if (a == 2 || a == JOptionPane.CLOSED_OPTION) return;
-            readOnly = a == 0;
+            ro = a == 0;
         }
-        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-        try {
-            Project p = TemplateReader.read(f);
-            ProjectContext ctx = new ProjectContext(f, p);
-            ctx.readOnly = readOnly;
-            ctx.readOnlyReason = why;
-            if (!same || readOnly) releaseLock();
-            boolean lockFailed = false;
-            if (!readOnly) {
-                ctx.lock = same && current.ctx.lock != null ? current.ctx.lock : EditLock.acquire(f);
-                lockFailed = ctx.lock == null;
-                lockTimer.restart();
+        final boolean readOnly = ro;
+        final String reason = why;
+        final long started = System.nanoTime();
+        busy.start("Opening " + f.getName() + "…");
+        new SwingWorker<ProjectContext, Void>() {
+            @Override protected ProjectContext doInBackground() throws Exception {
+                return new ProjectContext(f, TemplateReader.read(f));
             }
-            current = new ProjectPanel(ctx);
-            ctx.listen(s -> updateTitle());
-            right.removeAll();
-            right.add(current, BorderLayout.CENTER);
-            banner.setOpaque(true);
-            banner.setBackground(new Color(255, 236, 179));
-            banner.setBorder(BorderFactory.createEmptyBorder(6, 10, 6, 10));
-            banner.setText("<html><b>Read-only.</b> " + (why == null ? "" : why) + " You can look, present and try what-ifs; File &gt; Reload from disk to open it for editing later.</html>");
-            if (readOnly) right.add(banner, BorderLayout.NORTH);
-            right.revalidate();
-            right.repaint();
-            settings.lastFile = f.getAbsolutePath();
-            try { settings.save(); } catch (IOException ex) { LOG.warn("Could not remember " + f + " as the last file opened", ex); }
-            updateTitle();
-            LOG.info("Opened {}{}", f, readOnly ? " read-only (" + why + ")" : "");
-            if (lockFailed)
-                ErrorReporter.warn(this, "The app could not mark " + f.getName() + " as in use, because it cannot write the small\n"
-                        + EditLock.lockFile(f).getName() + " file next to it (the folder may be read-only or still syncing).\n\n"
-                        + "You can still edit and save, but other people opening this file will not be told you are editing it.",
-                        "Could not mark the file as in use");
-            if (p.templateVersion != null && !p.templateVersion.startsWith(Thresholds.CURRENT_TEMPLATE))
-                JOptionPane.showMessageDialog(this, "This file was built on template " + p.templateVersion + ". The app works out the figures the way template "
-                        + Thresholds.CURRENT_TEMPLATE + " does, so they may differ from what Excel shows in this file.", "Template version", JOptionPane.WARNING_MESSAGE);
-        } catch (Exception | LinkageError | OutOfMemoryError ex) {
-            error("Could not open " + f.getName(), ex);
-        } finally {
-            setCursor(Cursor.getDefaultCursor());
-        }
+            @Override protected void done() {
+                busy.stop();
+                ProjectContext ctx;
+                try {
+                    ctx = get();
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                    return;
+                } catch (java.util.concurrent.ExecutionException ex) {
+                    error("Could not open " + f.getName(), ex.getCause() != null ? ex.getCause() : ex);
+                    return;
+                }
+                try {
+                    show(ctx, same, readOnly, reason);
+                    LOG.info("Opened {} in {} ms{}", f, (System.nanoTime() - started) / 1_000_000, readOnly ? " read-only (" + reason + ")" : "");
+                } catch (Exception | LinkageError | OutOfMemoryError ex) {
+                    error("Could not open " + f.getName(), ex);
+                }
+            }
+        }.execute();
     }
 
-    void save() {
-        if (current == null) return;
+    /** Puts a freshly read tracker on screen and marks it as being edited. Runs on the UI thread. */
+    private void show(ProjectContext ctx, boolean same, boolean readOnly, String why) {
+        File f = ctx.file;
+        Project p = ctx.project;
+        ctx.readOnly = readOnly;
+        ctx.readOnlyReason = why;
+        if (!same || readOnly) releaseLock();
+        boolean lockFailed = false;
+        if (!readOnly) {
+            ctx.lock = same && current != null && current.ctx.lock != null ? current.ctx.lock : EditLock.acquire(f);
+            lockFailed = ctx.lock == null;
+            lockTimer.restart();
+        }
+        current = new ProjectPanel(ctx);
+        ctx.listen(s -> updateTitle());
+        right.removeAll();
+        right.add(current, BorderLayout.CENTER);
+        banner.setOpaque(true);
+        banner.setBackground(new Color(255, 236, 179));
+        banner.setBorder(BorderFactory.createEmptyBorder(6, 10, 6, 10));
+        banner.setText("<html><b>Read-only.</b> " + (why == null ? "" : why) + " You can look, present and try what-ifs; File &gt; Reload from disk to open it for editing later.</html>");
+        if (readOnly) right.add(banner, BorderLayout.NORTH);
+        right.revalidate();
+        right.repaint();
+        settings.lastFile = f.getAbsolutePath();
+        try { settings.save(); } catch (IOException ex) { LOG.warn("Could not remember " + f + " as the last file opened", ex); }
+        updateTitle();
+        if (lockFailed)
+            ErrorReporter.warn(this, "The app could not mark " + f.getName() + " as in use, because it cannot write the small\n"
+                    + EditLock.lockFile(f).getName() + " file next to it (the folder may be read-only or still syncing).\n\n"
+                    + "You can still edit and save, but other people opening this file will not be told you are editing it.",
+                    "Could not mark the file as in use");
+        if (p.templateVersion != null && !p.templateVersion.startsWith(Thresholds.CURRENT_TEMPLATE))
+            JOptionPane.showMessageDialog(this, "This file was built on template " + p.templateVersion + ". The app works out the figures the way template "
+                    + Thresholds.CURRENT_TEMPLATE + " does, so they may differ from what Excel shows in this file.", "Template version", JOptionPane.WARNING_MESSAGE);
+    }
+
+    void save() { save(null); }
+
+    /**
+     * Saves the open tracker on a background thread. The window is covered while it saves, so nothing can be
+     * edited half way through. {@code then} runs on the UI thread only if the save succeeded.
+     */
+    private void save(Runnable then) {
+        if (current == null || busy.isBusy()) return;
         ProjectContext ctx = current.ctx;
         if (ctx.readOnly) {
             JOptionPane.showMessageDialog(this, ctx.file.getName() + " is open read-only, so it cannot be saved from here.\n"
@@ -193,30 +254,57 @@ public class TrackerApp extends JFrame {
                     JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
             if (a != JOptionPane.YES_OPTION) return;
         }
-        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-        try {
-            TemplateWriter.save(ctx.project, ctx.file, settings.backupDir);
-            ctx.saved();
-            LOG.info("Saved {}", ctx.file);
-            if (ctx.lock != null) ctx.lock.touch(); else ctx.lock = EditLock.acquire(ctx.file);
-            status.setText("Saved " + ctx.file.getName() + " at " + new java.text.SimpleDateFormat("h:mm a").format(new java.util.Date())
-                    + ". Excel recalculates the workbook when it next opens it.");
-        } catch (Exception | LinkageError | OutOfMemoryError ex) {
-            String hint = ex instanceof java.nio.file.FileSystemException || (ex.getMessage() != null && ex.getMessage().contains("used by another process"))
-                    ? "\n\nIf the file is open in Excel, close it there and save again." : "";
-            error("Could not save " + ctx.file.getName() + hint, ex);
-        } finally {
-            setCursor(Cursor.getDefaultCursor());
-        }
+        final long started = System.nanoTime();
+        busy.start("Saving " + ctx.file.getName() + "…");
+        new SwingWorker<Void, Void>() {
+            @Override protected Void doInBackground() throws Exception {
+                TemplateWriter.save(ctx.project, ctx.file, settings.backupDir);
+                return null;
+            }
+            @Override protected void done() {
+                busy.stop();
+                try {
+                    get();
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                    return;
+                } catch (java.util.concurrent.ExecutionException ee) {
+                    Throwable ex = ee.getCause() != null ? ee.getCause() : ee;
+                    String hint = ex instanceof java.nio.file.FileSystemException || (ex.getMessage() != null && ex.getMessage().contains("used by another process"))
+                            ? "\n\nIf the file is open in Excel, close it there and save again." : "";
+                    error("Could not save " + ctx.file.getName() + hint, ex);
+                    return;
+                }
+                ctx.saved();
+                LOG.info("Saved {} in {} ms", ctx.file, (System.nanoTime() - started) / 1_000_000);
+                if (ctx.lock != null) ctx.lock.touch(); else ctx.lock = EditLock.acquire(ctx.file);
+                status.setText("Saved " + ctx.file.getName() + " at " + new java.text.SimpleDateFormat("h:mm a").format(new java.util.Date())
+                        + ". Excel recalculates the workbook when it next opens it.");
+                if (then != null) then.run();
+            }
+        }.execute();
     }
 
-    private boolean confirmDiscard() {
-        if (current == null || !current.ctx.dirty) return true;
+    /**
+     * Runs {@code then} once it is safe to drop the open tracker: straight away when nothing is unsaved, otherwise
+     * after asking, and after a successful save if the person chose to save. Cancel (or a failed save) does nothing.
+     */
+    private void whenSafeToDiscard(Runnable then) {
+        if (busy.isBusy()) return;
+        if (current == null || !current.ctx.dirty) { then.run(); return; }
         int a = JOptionPane.showConfirmDialog(this, "Save the changes to " + current.ctx.file.getName() + " first?", "Unsaved changes",
                 JOptionPane.YES_NO_CANCEL_OPTION);
-        if (a == JOptionPane.CANCEL_OPTION || a == JOptionPane.CLOSED_OPTION) return false;
-        if (a == JOptionPane.YES_OPTION) { save(); return !current.ctx.dirty; }
-        return true;
+        if (a == JOptionPane.CANCEL_OPTION || a == JOptionPane.CLOSED_OPTION) return;
+        if (a == JOptionPane.YES_OPTION) save(then);
+        else then.run();
+    }
+
+    private void exitApp() {
+        rememberWindow();
+        releaseLock();
+        LOG.info("Closed");
+        dispose();
+        System.exit(0);
     }
 
     private void updateTitle() {
@@ -305,7 +393,45 @@ public class TrackerApp extends JFrame {
             app.setVisible(true);
             if (app.settings.loadProblem != null)
                 ErrorReporter.warn(app, app.settings.loadProblem, "Settings not loaded");
-            if (args.length > 0) app.open(new File(args[0]));
+            if (args.length == 2 && "--warm-up".equals(args[0])) app.warmUp(new File(args[1]));
+            else if (args.length > 0) app.open(new File(args[0]));
         });
+    }
+
+    /**
+     * Build-time training run (see the windows-app profile in pom.xml): opens a sample tracker, shows every tab,
+     * saves a copy and exports slides, then exits. Run with -XX:ArchiveClassesAtExit or AutoCreateSharedArchive,
+     * it records the classes the app uses in a class-data archive shipped with the app, so later starts are faster.
+     */
+    private void warmUp(File sample) {
+        LOG.info("Warm-up run with {}", sample);
+        open(sample);
+        Timer wait = new Timer(100, null);
+        wait.addActionListener(e -> {
+            if (busy.isBusy()) return;
+            wait.stop();
+            try {
+                if (current == null) throw new IllegalStateException("could not open " + sample);
+                JTabbedPane tabs = (JTabbedPane) current.getComponent(0);
+                for (int i = 0; i < tabs.getTabCount(); i++) {
+                    tabs.setSelectedIndex(i);
+                    tabs.paintImmediately(tabs.getBounds());
+                }
+                File tmp = File.createTempFile("evm-warmup", ".xlsx");
+                java.nio.file.Files.copy(sample.toPath(), tmp.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                TemplateWriter.save(current.ctx.project, tmp, null);
+                File pptx = File.createTempFile("evm-warmup", ".pptx");
+                org.evmtracker.present.PptxExport.write(org.evmtracker.present.Deck.forContract(summary()), pptx);
+                tmp.delete();
+                pptx.delete();
+                LOG.info("Warm-up run done");
+                releaseLock();
+                System.exit(0);
+            } catch (Exception | LinkageError ex) {
+                LOG.error("Warm-up run failed", ex);
+                System.exit(1);
+            }
+        });
+        wait.start();
     }
 }

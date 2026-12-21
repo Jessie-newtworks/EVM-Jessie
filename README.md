@@ -10,7 +10,9 @@ The app is a Java 21 desktop program that opens and saves the same v7.2 tracker 
 
 1. You need Java 21 or newer (a JRE is enough).
 2. Copy `evm-tracker-0.3.0-all.jar` anywhere you like.
-3. Double-click it, or run `java -jar evm-tracker-0.3.0-all.jar`.
+3. Double-click it, or run `java -jar evm-tracker-0.3.0-all.jar`. Starts are about a third faster with
+   `java -XX:+AutoCreateSharedArchive -XX:SharedArchiveFile=evm-tracker.jsa -jar evm-tracker-0.3.0-all.jar`: the first run
+   writes `evm-tracker.jsa` beside the jar and later runs use it. The Windows app ([docs/windows-app.md](docs/windows-app.md)) does this already.
 
 On computers without Java 21, use the Windows app instead: a folder with `EVM Tracker.exe` and its own private Java runtime, built with `mvn package -P windows-app`. See [docs/windows-app.md](docs/windows-app.md) for building, installing and updating it.
 
@@ -45,14 +47,14 @@ While you have a tracker open for editing, the app keeps a small note beside it,
   - **Right**, **Space** or a click moves forward. **Left** or a right-click moves back. **Esc** ends the show.
   - From the portfolio window, the deck is a summary slide followed by two slides per contract, in the order the table shows. Sort by **Status** to put the reds first.
   - **PMO review → Present this contract** shows only the open tracker, including any unsaved what-ifs. A slide with unsaved changes says so in its footer.
-- **Export to PowerPoint.** Saves the same slides as a 16:9 .pptx file with editable text and chart pictures, so you can add or change slides before the meeting. It's offered from the portfolio window and from the **PMO review** menu.
+- **Export to PowerPoint.** Saves the same slides as a 16:9 .pptx file with editable text and native PowerPoint charts (restyle them, or see their numbers with Edit Data), so you can add or change slides before the meeting. It's offered from the portfolio window and from the **PMO review** menu.
 - **What's on the slides:**
   - Status slide: headline figures, the thresholds marked red, amber or green, and the PM's commentary, top risk and next milestone from the Weekly sheet for the data date.
   - Trends slide: the earned value chart and the CPI/SPI chart.
 
 ## Screens
 
-The tabs follow the workbook: Dashboard, Checks, Detail, Weekly, Forecast, CR_Log, Mods, Lines, Baseline, CLINs and Setup.
+The tabs follow the workbook, except that Weekly sits next to the Dashboard because it is the screen used every week: Dashboard, Weekly, Checks, Detail, Forecast, CR_Log, Mods, Lines, Baseline, CLINs and Setup.
 
 - Blue cells are inputs you can edit. Gray cells are calculated.
 - Every edit recalculates the whole tracker right away.

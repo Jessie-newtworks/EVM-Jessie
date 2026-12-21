@@ -47,6 +47,7 @@ public class WeeklyPanel extends JPanel implements ProjectContext.Listener {
             t.setRowHeight(22);
             t.putClientProperty("terminateEditOnFocusLost", Boolean.TRUE);
             t.getTableHeader().setReorderingAllowed(false);
+            Tables.styleHeader(t);
             DefaultCellEditor ed = new DefaultCellEditor(new JTextField());
             ed.setClickCountToStart(1);
             t.setDefaultEditor(Object.class, ed);
@@ -55,7 +56,7 @@ public class WeeklyPanel extends JPanel implements ProjectContext.Listener {
                     JLabel l = (JLabel) super.getTableCellRendererComponent(tb, v, s, f, r, c);
                     boolean in = tb.getModel().isCellEditable(r, c);
                     l.setHorizontalAlignment(c >= 2 || (tb == pt && c == 1) ? SwingConstants.RIGHT : SwingConstants.LEFT);
-                    if (!s) { l.setBackground(in ? Tables.INPUT_BG : Tables.CALC_BG); l.setForeground(in ? Tables.INPUT_FG : Color.BLACK); }
+                    if (!s) { l.setBackground(Tables.stripe(in ? Tables.INPUT_BG : Tables.CALC_BG, r)); l.setForeground(in ? Tables.INPUT_FG : Color.BLACK); }
                     return l;
                 }
             });

@@ -36,6 +36,9 @@ public class DeckTest {
         PptxExport.write(deck, out);
         XMLSlideShow back = new XMLSlideShow(new FileInputStream(out));
         assertEquals(deck.size(), back.getSlides().size());
+        // the trend charts are native PowerPoint charts (two per contract), not pictures
+        assertEquals(2 * all.size(), back.getCharts().size());
+        assertTrue(back.getPictureData().isEmpty());
         back.close();
         out.delete();
     }

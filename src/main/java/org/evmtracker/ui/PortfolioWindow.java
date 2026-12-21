@@ -50,6 +50,7 @@ public class PortfolioWindow extends JFrame {
         export.addActionListener(e -> exportDeck());
         getRootPane().registerKeyboardAction(e -> PresentWindow.show(this, deck()), KeyStroke.getKeyStroke(KeyEvent.VK_F5, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
         table.setRowHeight(24);
+        Tables.styleHeader(table);
         table.setAutoCreateRowSorter(true);
         table.setAutoResizeMode(JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS);
         Renderer rend = new Renderer();
@@ -65,8 +66,7 @@ public class PortfolioWindow extends JFrame {
         getContentPane().add(new JScrollPane(table), BorderLayout.CENTER);
         status.setBorder(BorderFactory.createEmptyBorder(2, 6, 2, 6));
         getContentPane().add(status, BorderLayout.SOUTH);
-        setSize(1450, 620);
-        setLocationRelativeTo(owner);
+        Screens.fit(this, 1450, 720, 0.9, owner);
         load();
     }
 
@@ -78,16 +78,43 @@ public class PortfolioWindow extends JFrame {
         model.fireTableDataChanged();
         refresh.setEnabled(false); present.setEnabled(false); export.setEnabled(false);
         status.setText("Reading " + files.size() + " tracker file" + (files.size() == 1 ? "" : "s") + "…");
-        new SwingWorker<Void, Summary>() {
-            @Override protected Void doInBackground() {
-                for (File f : files) publish(Summary.read(f, LocalDate.now()));
+        final List<Integer> order = new ArrayList<Integer>();
+        new SwingWorker<Void, Object[]>() {
+            @Override protected Void doInBackground() throws Exception {
+                // Several files at once: most of the time goes on waiting for the disk or OneDrive, and each read
+                // now needs little memory. Results show as they arrive and are kept in folder order.
+                int threads = Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors()));
+                java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(threads, r -> {
+                    Thread t = new Thread(r, "portfolio-reader");
+                    t.setDaemon(true);
+                    return t;
+                });
+                try {
+                    java.util.concurrent.CompletionService<Object[]> cs = new java.util.concurrent.ExecutorCompletionService<Object[]>(pool);
+                    for (int i = 0; i < files.size(); i++) {
+                        final int idx = i;
+                        final File f = files.get(i);
+                        cs.submit(() -> {
+                            Summary s = Summary.read(f, LocalDate.now());
+                            EditLock.Holder h = EditLock.otherHolder(f);
+                            String who = h != null ? h.user + " on " + h.computer : EditLock.openInExcelHere(f) ? "Excel on this computer" : "";
+                            return new Object[]{idx, s, who};
+                        });
+                    }
+                    for (int i = 0; i < files.size(); i++) publish(cs.take().get());
+                } finally {
+                    pool.shutdownNow();
+                }
                 return null;
             }
-            @Override protected void process(List<Summary> chunk) {
-                for (Summary s : chunk) {
-                    rows.add(s);
-                    EditLock.Holder h = EditLock.otherHolder(s.file);
-                    editing.add(h != null ? h.user + " on " + h.computer : EditLock.openInExcelHere(s.file) ? "Excel on this computer" : "");
+            @Override protected void process(List<Object[]> chunk) {
+                for (Object[] r : chunk) {
+                    int idx = (Integer) r[0];
+                    int at = 0;
+                    while (at < order.size() && order.get(at) < idx) at++;
+                    order.add(at, idx);
+                    rows.add(at, (Summary) r[1]);
+                    editing.add(at, (String) r[2]);
                 }
                 model.fireTableDataChanged();
                 status.setText("Read " + rows.size() + " of " + files.size() + "…");
@@ -203,7 +230,7 @@ public class PortfolioWindow extends JFrame {
             l.setHorizontalAlignment(c >= 6 && c <= 8 ? RIGHT : c == 0 || c == 5 || (c >= 9 && c <= 11) ? CENTER : LEFT);
             l.setFont(l.getFont().deriveFont(c == 0 || c == 1 ? Font.BOLD : Font.PLAIN));
             if (!sel) {
-                l.setBackground(Color.WHITE);
+                l.setBackground(Tables.stripe(Color.WHITE, row));
                 l.setForeground(Color.BLACK);
                 if (c == 0) { l.setBackground(s.engine == null ? Color.GRAY : Deck.color(s.overall)); l.setForeground(Color.WHITE); }
                 if (c == 8 && v != null) l.setForeground((Double) v < 0 ? new Color(198, 40, 40) : new Color(46, 125, 50));
