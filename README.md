@@ -12,6 +12,8 @@ The app is a Java 8 desktop program that opens and saves the same v7.2 tracker w
 2. Copy `evm-tracker-0.3.0-all.jar` anywhere you like.
 3. Double-click it, or run `java -jar evm-tracker-0.3.0-all.jar`.
 
+On computers without Java, use the Windows app instead: a folder with `EVM Tracker.exe` and its own private Java runtime, built with `mvn package -P windows-app`. See [docs/windows-app.md](docs/windows-app.md) for building, installing and updating it.
+
 ## Pointing it at SharePoint
 
 The app works on files, not on SharePoint web links. Sync the SharePoint library with OneDrive ("Sync" or "Add shortcut to My files"), so the folder shows up on your PC, for example `C:\Users\you\<Org>\PMO - Documents\03_Tracker`. Files stay inside your GCC High tenant, because OneDrive moves them and the app only touches the local copy.

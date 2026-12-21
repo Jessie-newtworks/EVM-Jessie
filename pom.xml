@@ -85,7 +85,7 @@
                   <artifact>*:*</artifact>
                   <excludes>
                     <exclude>META-INF/*.SF</exclude><exclude>META-INF/*.DSA</exclude><exclude>META-INF/*.RSA</exclude>
-                    <exclude>module-info.class</exclude>
+                    <exclude>module-info.class</exclude><exclude>META-INF/versions/*/module-info.class</exclude>
                   </excludes>
                 </filter>
               </filters>
@@ -116,4 +116,70 @@
       </plugin>
     </plugins>
   </build>
+  <profiles>
+    <!--
+      Windows app with its own Java runtime: mvn -P windows-app package
+      Run it on Windows with a JDK 17 or newer (21 recommended). jpackage can only build for the system it runs on.
+      Result: target/jpackage/EVM Tracker/EVM Tracker.exe (a folder to copy as-is) and a zip of it.
+      Steps and options: docs/windows-app.md
+    -->
+    <profile>
+      <id>windows-app</id>
+      <properties>
+        <app.name>EVM Tracker</app.name>
+        <!-- From jdeps on the -all jar. Re-check with: jdeps -multi-release 21 -print-module-deps -ignore-missing-deps -->
+        <app.modules>java.base,java.compiler,java.desktop,java.management,java.naming,java.scripting,java.security.jgss,java.sql,java.xml.crypto,jdk.unsupported</app.modules>
+        <app.jdk.bin>${java.home}/bin</app.jdk.bin>
+        <app.work>${project.build.directory}/jpackage</app.work>
+      </properties>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-antrun-plugin</artifactId>
+            <version>3.2.0</version>
+            <executions>
+              <execution>
+                <id>windows-app</id>
+                <!-- after the shade plugin has made the -all jar in the package phase -->
+                <phase>package</phase>
+                <goals><goal>run</goal></goals>
+                <configuration>
+                  <target>
+                    <delete dir="${app.work}"/>
+                    <copy file="${project.build.directory}/evm-tracker-${project.version}-all.jar" todir="${app.work}/input"/>
+                    <!-- 1. a private Java runtime holding only the modules the app uses -->
+                    <exec executable="${app.jdk.bin}/jlink" failonerror="true">
+                      <arg value="--add-modules"/><arg value="${app.modules}"/>
+                      <arg value="--strip-debug"/><arg value="--no-header-files"/><arg value="--no-man-pages"/>
+                      <arg value="--compress=2"/>
+                      <arg value="--output"/><arg value="${app.work}/runtime"/>
+                    </exec>
+                    <!-- 2. the app folder with its launcher (EVM Tracker.exe on Windows) -->
+                    <exec executable="${app.jdk.bin}/jpackage" failonerror="true">
+                      <arg value="--type"/><arg value="app-image"/>
+                      <arg value="--name"/><arg value="${app.name}"/>
+                      <arg value="--app-version"/><arg value="${project.version}"/>
+                      <arg value="--vendor"/><arg value="EVM Tracker"/>
+                      <arg value="--description"/><arg value="Contract Performance Tracker"/>
+                      <arg value="--input"/><arg value="${app.work}/input"/>
+                      <arg value="--main-jar"/><arg value="evm-tracker-${project.version}-all.jar"/>
+                      <arg value="--main-class"/><arg value="org.evmtracker.ui.TrackerApp"/>
+                      <arg value="--runtime-image"/><arg value="${app.work}/runtime"/>
+                      <arg value="--java-options"/><arg value="-Xmx1g"/>
+                      <arg value="--dest"/><arg value="${app.work}"/>
+                    </exec>
+                    <!-- 3. a zip of the folder for hand-off to IT -->
+                    <!-- a zipfileset, because an includes pattern would split the name at its space -->
+                    <zip destfile="${app.work}/EVM-Tracker-${project.version}-app.zip"><zipfileset dir="${app.work}/${app.name}" prefix="${app.name}"/></zip>
+                    <checksum file="${app.work}/EVM-Tracker-${project.version}-app.zip" algorithm="SHA-256" fileext=".sha256"/>
+                  </target>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>
