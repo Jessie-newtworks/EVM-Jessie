@@ -10,7 +10,6 @@ import org.jfree.chart.JFreeChart;
 
 import java.awt.*;
 import java.awt.geom.Rectangle2D;
-import java.awt.image.BufferedImage;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -213,33 +212,19 @@ public final class Deck {
 
     static final class Trends implements Slide {
         final Summary s;
-        private BufferedImage ev, idx;
+        private JFreeChart ev, idx;
         Trends(Summary s) { this.s = s; }
 
         @Override public void draw(Canvas c, int page, int pages) {
             header(c, title(s), sub(s) + "  ·  trends", null, null);
             double w = 446, h = 392;
-            if (ev == null) { ev = render(Charts.ev(s.engine), w, h); idx = render(Charts.index(s.engine), w, h); }
-            c.image(ev, 28, 80, w, h);
-            c.image(idx, 486, 80, w, h);
+            if (ev == null) { ev = Charts.ev(s.engine); idx = Charts.index(s.engine); }
+            c.chart(ev, 28, 80, w, h);
+            c.chart(idx, 486, 80, w, h);
             Grid d = s.engine.detail.g;
             c.text(28, 478, 904, 28, "BAC " + Fmt.money(s.bac) + "   ·   EAC " + Fmt.money(d.num("B261")) + " without reserve, " + Fmt.money(s.eac) + " with   ·   "
                     + "Management reserve " + Fmt.money(d.num("B77")) + "   ·   Priced risk (outside the EAC) " + Fmt.money(d.num("B58")), 10.5, false, INK, Align.LEFT);
             footer(c, generated(s), page, pages);
         }
-    }
-
-    /** Renders a chart at twice the slide size so it stays sharp on a projector and in PowerPoint. */
-    static BufferedImage render(JFreeChart ch, double w, double h) {
-        int sc = 2;
-        BufferedImage img = new BufferedImage((int) w * sc, (int) h * sc, BufferedImage.TYPE_INT_RGB);
-        Graphics2D g = img.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-        g.scale(sc, sc);
-        ch.setBackgroundPaint(Color.WHITE);
-        ch.draw(g, new Rectangle2D.Double(0, 0, w, h));
-        g.dispose();
-        return img;
     }
 }
