@@ -65,8 +65,7 @@ public class PortfolioWindow extends JFrame {
         getContentPane().add(new JScrollPane(table), BorderLayout.CENTER);
         status.setBorder(BorderFactory.createEmptyBorder(2, 6, 2, 6));
         getContentPane().add(status, BorderLayout.SOUTH);
-        setSize(1450, 620);
-        setLocationRelativeTo(owner);
+        Screens.fit(this, 1450, 720, 0.9, owner);
         load();
     }
 

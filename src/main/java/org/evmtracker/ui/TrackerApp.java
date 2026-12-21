@@ -37,15 +37,34 @@ public class TrackerApp extends JFrame {
         LibraryPanel lib = new LibraryPanel(settings, this::open, this::portfolio);
         library = lib;
         JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, lib, right);
-        split.setDividerLocation(300);
+                lib.setMinimumSize(new Dimension(180, 0));
         right.add(welcome(), BorderLayout.CENTER);
         getContentPane().add(split, BorderLayout.CENTER);
         status.setBorder(BorderFactory.createEmptyBorder(2, 6, 2, 6));
         getContentPane().add(status, BorderLayout.SOUTH);
         setJMenuBar(menus());
         setGlassPane(busy);
-        setSize(1500, 950);
-        setLocationByPlatform(true);
+        placeWindow();
+        split.setDividerLocation(Math.max(200, Math.min(300, getWidth() / 5)));
+    }
+
+    /** Reopens where it was last closed, or fits the screen the first time (laptop screens can be smaller than 1500×950). */
+    private void placeWindow() {
+        Rectangle b = settings.windowBounds;
+        Rectangle screen = Screens.usable(null);
+        if (b != null && Screens.onSomeScreen(b)) {
+            setBounds(b.x, b.y, Math.min(b.width, Math.max(screen.width, 800)), Math.min(b.height, Math.max(screen.height, 600)));
+        } else {
+            Screens.fit(this, 1500, 950, 0.94, null);
+        }
+        if (settings.windowMaximized) setExtendedState(getExtendedState() | MAXIMIZED_BOTH);
+        setMinimumSize(new Dimension(Math.min(900, screen.width), Math.min(600, screen.height)));
+    }
+
+    private void rememberWindow() {
+        settings.windowMaximized = (getExtendedState() & MAXIMIZED_BOTH) == MAXIMIZED_BOTH;
+        if (!settings.windowMaximized) settings.windowBounds = getBounds();
+        try { settings.save(); } catch (IOException ex) { LOG.warn("Could not remember the window position", ex); }
     }
 
     private JComponent welcome() {
@@ -281,6 +300,7 @@ public class TrackerApp extends JFrame {
     }
 
     private void exitApp() {
+        rememberWindow();
         releaseLock();
         LOG.info("Closed");
         dispose();
