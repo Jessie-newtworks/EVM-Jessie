@@ -9,8 +9,10 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.List;
 import java.util.function.Consumer;
 
 /** The folders the app looks in (for example synced SharePoint libraries) and the tracker files in them. */
@@ -20,6 +22,18 @@ public class LibraryPanel extends JPanel {
     private final Consumer<File> open, portfolio;
     private final JTree tree = new JTree();
     private final JTextField filter = new JTextField();
+    private final Timer filterDelay = new Timer(120, e -> showTree());
+    /** The folders as last read from disk: one entry per listed folder, null where the folder is missing. */
+    private List<Entry> scanned = new ArrayList<>();
+    private int scanGeneration;
+
+    /** A folder or tracker file as read from disk. */
+    static final class Entry {
+        final File file;
+        final boolean dir;
+        final List<Entry> kids = new ArrayList<>();
+        Entry(File f, boolean d) { file = f; dir = d; }
+    }
 
     static class FileNode {
         final File file; final String label;
@@ -55,10 +69,12 @@ public class LibraryPanel extends JPanel {
         port.setText("Portfolio of the selected folder (PMO review)…");
         top.add(port);
         filter.setToolTipText("Type to filter file names");
+        // Filtering works on the folder listing already read, so typing never touches the disk (slow on synced folders).
+        filterDelay.setRepeats(false);
         filter.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
-            public void insertUpdate(javax.swing.event.DocumentEvent e) { reload(); }
-            public void removeUpdate(javax.swing.event.DocumentEvent e) { reload(); }
-            public void changedUpdate(javax.swing.event.DocumentEvent e) { reload(); }
+            public void insertUpdate(javax.swing.event.DocumentEvent e) { filterDelay.restart(); }
+            public void removeUpdate(javax.swing.event.DocumentEvent e) { filterDelay.restart(); }
+            public void changedUpdate(javax.swing.event.DocumentEvent e) { filterDelay.restart(); }
         });
         JPanel f = new JPanel(new BorderLayout(4, 0));
         f.add(new JLabel(" Filter:"), BorderLayout.WEST);
@@ -120,13 +136,48 @@ public class LibraryPanel extends JPanel {
         try { settings.save(); } catch (IOException e) { ErrorReporter.error(this, "Could not save the folder list.", e); }
     }
 
+    /** Reads the folders again from disk on a background thread, then shows them. */
     public void reload() {
+        final List<File> folders = new ArrayList<>(settings.folders);
+        final int gen = ++scanGeneration;
+        if (scanned.isEmpty() && !folders.isEmpty()) {
+            DefaultMutableTreeNode root = new DefaultMutableTreeNode("Folders");
+            root.add(new DefaultMutableTreeNode("Reading the folders…"));
+            tree.setModel(new DefaultTreeModel(root));
+        }
+        new SwingWorker<List<Entry>, Void>() {
+            @Override protected List<Entry> doInBackground() {
+                List<Entry> out = new ArrayList<>();
+                for (File d : folders) {
+                    if (!d.isDirectory()) { out.add(new Entry(d, false)); continue; }
+                    Entry e = new Entry(d, true);
+                    scan(e, 0);
+                    out.add(e);
+                }
+                return out;
+            }
+            @Override protected void done() {
+                if (gen != scanGeneration) return; // a newer scan was started
+                try {
+                    scanned = get();
+                } catch (Exception ex) {
+                    ErrorReporter.error(LibraryPanel.this, "Could not list the tracker folders.", ex.getCause() != null ? ex.getCause() : ex);
+                    return;
+                }
+                showTree();
+            }
+        }.execute();
+    }
+
+    /** Builds the tree from the last listing, keeping only files whose names match the filter. */
+    private void showTree() {
         DefaultMutableTreeNode root = new DefaultMutableTreeNode("Folders");
         String q = filter.getText().trim().toLowerCase();
-        for (File d : settings.folders) {
-            DefaultMutableTreeNode n = new DefaultMutableTreeNode(new FileNode(d, d.getName().isEmpty() ? d.getPath() : d.getName() + "   (" + d.getParent() + ")"));
-            if (!d.isDirectory()) n.add(new DefaultMutableTreeNode("— not found or not synced —"));
-            else scan(d, n, q, 0);
+        for (Entry d : scanned) {
+            File f = d.file;
+            DefaultMutableTreeNode n = new DefaultMutableTreeNode(new FileNode(f, f.getName().isEmpty() ? f.getPath() : f.getName() + "   (" + f.getParent() + ")"));
+            if (!d.dir) n.add(new DefaultMutableTreeNode("— not found or not synced —"));
+            else addMatching(d, n, q);
             root.add(n);
         }
         if (settings.folders.isEmpty()) root.add(new DefaultMutableTreeNode("Add a folder to list its tracker files"));
@@ -134,9 +185,24 @@ public class LibraryPanel extends JPanel {
         for (int i = 0; i < tree.getRowCount() && i < 400; i++) tree.expandRow(i);
     }
 
+    private static boolean addMatching(Entry dir, DefaultMutableTreeNode node, String q) {
+        boolean any = false;
+        for (Entry e : dir.kids) {
+            String n = e.file.getName();
+            if (e.dir) {
+                DefaultMutableTreeNode sub = new DefaultMutableTreeNode(new FileNode(e.file, n));
+                if (addMatching(e, sub, q)) { node.add(sub); any = true; }
+            } else if (q.isEmpty() || n.toLowerCase().contains(q)) {
+                node.add(new DefaultMutableTreeNode(new FileNode(e.file, n)));
+                any = true;
+            }
+        }
+        return any;
+    }
+
     /** Lists .xlsx files and the sub-folders that hold some, skipping Office lock files (~$) and hidden files. */
-    private boolean scan(File dir, DefaultMutableTreeNode node, String q, int depth) {
-        File[] fs = dir.listFiles();
+    private static boolean scan(Entry dir, int depth) {
+        File[] fs = dir.file.listFiles();
         if (fs == null) return false;
         Arrays.sort(fs, Comparator.comparing((File f) -> !f.isDirectory()).thenComparing(f -> f.getName().toLowerCase()));
         boolean any = false;
@@ -145,10 +211,10 @@ public class LibraryPanel extends JPanel {
             if (n.startsWith("~$") || n.startsWith(".")) continue;
             if (f.isDirectory()) {
                 if (depth >= MAX_DEPTH) continue;
-                DefaultMutableTreeNode sub = new DefaultMutableTreeNode(new FileNode(f, n));
-                if (scan(f, sub, q, depth + 1)) { node.add(sub); any = true; }
-            } else if (n.toLowerCase().endsWith(".xlsx") && (q.isEmpty() || n.toLowerCase().contains(q))) {
-                node.add(new DefaultMutableTreeNode(new FileNode(f, n)));
+                Entry sub = new Entry(f, true);
+                if (scan(sub, depth + 1)) { dir.kids.add(sub); any = true; }
+            } else if (n.toLowerCase().endsWith(".xlsx")) {
+                dir.kids.add(new Entry(f, false));
                 any = true;
             }
         }
