@@ -50,6 +50,7 @@ public class PortfolioWindow extends JFrame {
         export.addActionListener(e -> exportDeck());
         getRootPane().registerKeyboardAction(e -> PresentWindow.show(this, deck()), KeyStroke.getKeyStroke(KeyEvent.VK_F5, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
         table.setRowHeight(24);
+        Tables.styleHeader(table);
         table.setAutoCreateRowSorter(true);
         table.setAutoResizeMode(JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS);
         Renderer rend = new Renderer();
@@ -229,7 +230,7 @@ public class PortfolioWindow extends JFrame {
             l.setHorizontalAlignment(c >= 6 && c <= 8 ? RIGHT : c == 0 || c == 5 || (c >= 9 && c <= 11) ? CENTER : LEFT);
             l.setFont(l.getFont().deriveFont(c == 0 || c == 1 ? Font.BOLD : Font.PLAIN));
             if (!sel) {
-                l.setBackground(Color.WHITE);
+                l.setBackground(Tables.stripe(Color.WHITE, row));
                 l.setForeground(Color.BLACK);
                 if (c == 0) { l.setBackground(s.engine == null ? Color.GRAY : Deck.color(s.overall)); l.setForeground(Color.WHITE); }
                 if (c == 8 && v != null) l.setForeground((Double) v < 0 ? new Color(198, 40, 40) : new Color(46, 125, 50));

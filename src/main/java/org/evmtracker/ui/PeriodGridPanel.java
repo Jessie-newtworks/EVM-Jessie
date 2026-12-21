@@ -40,6 +40,7 @@ public class PeriodGridPanel extends JPanel implements ProjectContext.Listener {
             t.setRowHeight(22);
             t.putClientProperty("terminateEditOnFocusLost", Boolean.TRUE);
             t.getTableHeader().setReorderingAllowed(false);
+            Tables.styleHeader(t);
             t.setDefaultRenderer(Object.class, new Renderer(t == periodTable));
         }
         periodTable.setSelectionModel(fixedTable.getSelectionModel());
@@ -147,8 +148,9 @@ public class PeriodGridPanel extends JPanel implements ProjectContext.Listener {
         public int getColumnCount() { return P; }
         public String getColumnName(int c) {
             int k = c + 1;
-            String tag = k == ctx.engine.timeline.asOf ? " ◆" : "";
-            return "<html><center>P" + k + tag + "<br>" + Fmt.date(ctx.engine.timeline.pend[k]) + "</center></html>";
+            if (k == ctx.engine.timeline.asOf)
+                return "<html><center><font color='#1f5ca8'><b>P" + k + " ◆</b><br><b>" + Fmt.date(ctx.engine.timeline.pend[k]) + "</b></font></center></html>";
+            return "<html><center>P" + k + "<br>" + Fmt.date(ctx.engine.timeline.pend[k]) + "</center></html>";
         }
         public Object getValueAt(int r, int c) {
             Double v = row(r)[c + 1];
@@ -180,11 +182,13 @@ public class PeriodGridPanel extends JPanel implements ProjectContext.Listener {
                 boolean gray = mode == Mode.FORECAST ? k <= tl.asOf
                         : (tl.pend[k] < tl.lineStart[i] - 6 || tl.pend[k - 1] >= tl.lineFinish[i]);
                 if ("Risk".equals(ctx.engine.forecast.planIn[i])) gray = true;
-                l.setBackground(gray ? new Color(225, 225, 225) : Tables.INPUT_BG);
+                l.setBackground(Tables.stripe(gray ? new Color(225, 225, 225) : Tables.INPUT_BG, r));
                 l.setForeground(Tables.INPUT_FG);
+                // the data-date week: outlined in blue so it is easy to find among 265 columns
+                if (k == tl.asOf) l.setBorder(BorderFactory.createMatteBorder(0, 2, 0, 2, Tables.CURRENT_WEEK));
             } else {
                 boolean input = t.getModel().isCellEditable(r, c);
-                l.setBackground(input ? Tables.INPUT_BG : Tables.CALC_BG);
+                l.setBackground(Tables.stripe(input ? Tables.INPUT_BG : Tables.CALC_BG, r));
                 if (input) l.setForeground(Tables.INPUT_FG);
                 String s = String.valueOf(v);
                 if (s.equals(Forecast.BUDGET_LEFT) || s.startsWith("Plan is")) l.setBackground(new Color(255, 230, 170));

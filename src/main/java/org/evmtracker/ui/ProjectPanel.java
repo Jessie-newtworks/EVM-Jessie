@@ -13,11 +13,12 @@ public class ProjectPanel extends JPanel {
         this.ctx = ctx;
         JTabbedPane tabs = new JTabbedPane();
         tabs.addTab("Dashboard", new DashboardPanel(ctx));
+        // Weekly sits next to the Dashboard: it is the screen used every week
+        tabs.addTab("Weekly", new WeeklyPanel(ctx));
         checks = new SheetGridPanel("Checks", null);
         detail = new SheetGridPanel("Detail", r -> hiddenDetailRow(r));
         tabs.addTab("Checks", checks);
         tabs.addTab("Detail", detail);
-        tabs.addTab("Weekly", new WeeklyPanel(ctx));
         tabs.addTab("Forecast", new PeriodGridPanel(ctx, PeriodGridPanel.Mode.FORECAST));
         tabs.addTab("CR_Log", ModsPanel.crs(ctx));
         tabs.addTab("Mods", ModsPanel.mods(ctx));
