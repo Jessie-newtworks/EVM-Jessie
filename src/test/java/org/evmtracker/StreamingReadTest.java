@@ -1,23 +1,14 @@
 package org.evmtracker;
 
-import org.apache.poi.ss.usermodel.Cell;
-import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.usermodel.WorkbookFactory;
-import org.apache.poi.xssf.usermodel.XSSFCell;
-import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.evmtracker.io.TemplateReader;
 import org.evmtracker.model.Project;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
-import org.openxmlformats.schemas.spreadsheetml.x2006.main.CTCell;
-import org.openxmlformats.schemas.spreadsheetml.x2006.main.STCellType;
 
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.OutputStream;
 import java.lang.reflect.Array;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -32,14 +23,20 @@ import static org.junit.Assert.assertTrue;
 public class StreamingReadTest {
     @Rule public TemporaryFolder tmp = new TemporaryFolder();
 
+    /** One workbook of each contract type. */
+    private static final String[] NAMES = {"raw_FFP.xlsx", "raw_TM.xlsx", "raw_CPFF-LOE.xlsx", "raw_CPFF-Completion.xlsx"};
+
     @Test
     public void streamedReadMatchesFullWorkbookRead() throws Exception {
         List<File> files = new ArrayList<>();
-        for (String dir : new String[]{"src/test/resources/golden", "samples"}) {
-            File[] fs = new File(dir).listFiles();
-            if (fs != null) for (File f : fs) if (f.getName().endsWith(".xlsx")) files.add(f);
-        }
+        File[] fs = InlineCopies.GOLDEN.listFiles();
+        if (fs != null) for (File f : fs) if (f.getName().endsWith(".xlsx")) files.add(f);
         assertTrue("no test workbooks found", files.size() > 5);
+        for (String name : NAMES) {
+            File inline = tmp.newFile("inline_" + name);
+            InlineCopies.scriptMade(new File(InlineCopies.GOLDEN, name), inline);
+            files.add(inline);
+        }
         for (File f : files) {
             Project fast = TemplateReader.read(f);
             Project full;
@@ -57,27 +54,15 @@ public class StreamingReadTest {
      */
     @Test
     public void inlineTextWithLeftoverValueIsReadOnce() throws Exception {
-        for (String name : new String[]{"raw_FFP.xlsx", "raw_TM.xlsx", "raw_CPFF-LOE.xlsx", "raw_CPFF-Completion.xlsx"}) {
-            File sample = new File("samples", name);
+        for (String name : NAMES) {
+            File golden = new File(InlineCopies.GOLDEN, name);
             File old = tmp.newFile("v020_" + name);
-            int both = 0;
-            try (XSSFWorkbook wb = new XSSFWorkbook(new FileInputStream(sample)); OutputStream out = new FileOutputStream(old)) {
-                for (String sheet : new String[]{"Setup", "CLINs", "Lines", "Mods", "CR_Log", "Weekly"}) {
-                    for (Row row : wb.getSheet(sheet)) for (Cell c : row) {
-                        CTCell ct = ((XSSFCell) c).getCTCell();
-                        if (ct.getT() != STCellType.INLINE_STR || !ct.isSetIs()) continue;
-                        ct.setV(c.getStringCellValue()); // what 0.2.0 left behind
-                        both++;
-                    }
-                }
-                ((XSSFCell) wb.getSheet("Setup").getRow(7).getCell(1)).getCTCell().setV("EDITED-IN-0.2.0");
-                wb.write(out);
-            }
-            assertTrue(name + " should have inline strings", both > 10);
-            assertTrue(InlineStringSaveTest.sheetXml(old, "Setup").contains("<v>EDITED-IN-0.2.0</v><is>"));
+            InlineCopies.savedBy020(golden, old);
+            String setup = InlineStringSaveTest.sheetXml(old, "Setup");
+            assertTrue(name + " should hold both texts", setup.contains("<v>EDITED-IN-0.2.0</v><is>"));
 
             List<String> diffs = new ArrayList<>();
-            compare("project", TemplateReader.read(old), TemplateReader.read(sample), diffs);
+            compare("project", TemplateReader.read(old), TemplateReader.read(golden), diffs);
             assertEquals(name + " differs: " + diffs, 0, diffs.size());
         }
     }
