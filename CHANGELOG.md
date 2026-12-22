@@ -22,6 +22,9 @@ a new patch number (0.2.**1**) only fixes problems. Every release works with tra
   Building, testing and running need only Java and Maven. Making a brand-new test workbook still needs a spreadsheet program (LibreOffice or Excel) to work out its formulas once.
 - `GoldenTest` can check another folder of workbooks with `-Dgolden.dir=PATH`.
 
+### Fixed
+- **Doubled text in some trackers last saved by version 0.2.0.** If the file was first made by a script rather than Excel, 0.2.0 could leave text in a cell twice. The faster file reading below joined the two copies ("FFPFFP"), which also made the figures wrong. The text is now read once, the same as Excel shows it. Saving the tracker in this version cleans the file up.
+
 ### Faster
 - **Files open about five times faster, with half the memory.** The app now reads only the eight input sheets, streamed straight from the file, and skips the calculated sheets that make up most of a tracker. The sample tracker reads in about 80 ms instead of 450 ms once the app has warmed up, and a tracker opens in a 48 MB memory budget where it needed more than 96 MB. If a file cannot be streamed, the app loads the whole workbook as before.
 - **Opening and saving no longer freeze the window.** Both run in the background behind a progress note, which also blocks edits until the save is done. The log records how long each open and save took.

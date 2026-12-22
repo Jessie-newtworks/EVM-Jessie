@@ -65,12 +65,17 @@ final class StreamingSheets {
         }
     }
 
-    /** SAX handler for {@code <sheetData>}: {@code <c r="B7" t="s"><v>3</v></c>}, inline strings in {@code <is><t>}. */
+    /**
+     * SAX handler for {@code <sheetData>}: {@code <c r="B7" t="s"><v>3</v></c>}, inline strings in {@code <is><t>}.
+     * App version 0.2.0 could leave an inline-string cell holding both a {@code <v>} and its {@code <is>} text.
+     * Excel and POI show the {@code <is>} text of such a cell, so it is kept apart from {@code <v>} and wins here too.
+     */
     private static final class Handler extends DefaultHandler {
         final SparseSheet sheet = new SparseSheet();
         private final ReadOnlySharedStringsTable strings;
         private final StringBuilder text = new StringBuilder();
-        private boolean inValue, inInlineText;
+        private final StringBuilder inline = new StringBuilder();
+        private boolean inValue, inInlineText, hasInline, inPhonetic;
         private String ref, type;
         private int nextCol, row = -1;
 
@@ -89,20 +94,25 @@ final class StreamingSheets {
                     ref = a.getValue("r");
                     type = a.getValue("t");
                     text.setLength(0);
+                    inline.setLength(0);
+                    hasInline = false;
                     break;
                 case "v":
                     inValue = true;
                     text.setLength(0);
                     break;
+                case "is": hasInline = true; break;
+                case "rPh": inPhonetic = true; break; // a reading guide, not part of the text
                 case "t":
-                    if ("inlineStr".equals(type)) inInlineText = true;
+                    if (hasInline && !inPhonetic) inInlineText = true;
                     break;
                 default:
             }
         }
 
         @Override public void characters(char[] ch, int start, int length) {
-            if (inValue || inInlineText) text.append(ch, start, length);
+            if (inValue) text.append(ch, start, length);
+            else if (inInlineText) inline.append(ch, start, length);
         }
 
         @Override public void endElement(String uri, String local, String qName) {
@@ -110,11 +120,12 @@ final class StreamingSheets {
             switch (n) {
                 case "v": inValue = false; break;
                 case "t": inInlineText = false; break;
+                case "rPh": inPhonetic = false; break;
                 case "c": {
                     int r = row, c = nextCol;
                     if (ref != null) { CellReference cr = new CellReference(ref); r = cr.getRow(); c = cr.getCol(); }
                     nextCol = c + 1;
-                    Object v = convert(type, text.toString());
+                    Object v = convert(type, ("inlineStr".equals(type) && hasInline ? inline : text).toString());
                     if (v != null) sheet.put(r, c, v);
                     break;
                 }
