@@ -11,8 +11,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -28,9 +26,9 @@ public class InlineStringSaveTest {
     @Test
     public void editedTextReplacesInlineString() throws Exception {
         File work = tmp.newFile("work.xlsx");
-        Files.copy(new File("samples/raw_FFP.xlsx").toPath(), work.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        InlineCopies.scriptMade(new File(InlineCopies.GOLDEN, "raw_FFP.xlsx"), work);
         String setupXml = sheetXml(work, "Setup");
-        assertTrue("sample should hold B8 as an inline string", setupXml.contains("<c r=\"B8\"") && setupXml.contains("N00024-26-F-0001"));
+        assertTrue("B8 should be an inline string", setupXml.matches("(?s).*<c r=\"B8\"[^>]*t=\"inlineStr\"[^>]*><is><t>N00024-26-F-0001</t>.*"));
 
         Project p = TemplateReader.read(work);
         assertEquals("N00024-26-F-0001", p.contractNo);
