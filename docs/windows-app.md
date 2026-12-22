@@ -21,7 +21,8 @@ the JDK that runs the build, so that JDK must be 21 or newer.
 **Needs:**
 
 - Windows 10 or 11, 64-bit
-- A JDK, version 21 (LTS) or newer, for example [Eclipse Temurin 21](https://adoptium.net/temurin/releases/?version=21&os=windows) (free). Use the latest update, since it becomes the app's runtime.
+- A JDK, version 21 (LTS) or newer. Use [Eclipse Temurin 21](https://adoptium.net/temurin/releases/?version=21&os=windows), which is free for commercial use. Use the latest update, since it becomes the app's runtime.
+  Don't build with Oracle's own JDK 21: its updates from October 2026 on are under [a license that can need a paid subscription](https://blogs.oracle.com/java/jdk-21-approaches-end-of-permissive-license) for business use.
 - [Apache Maven](https://maven.apache.org/download.cgi) 3.9 or newer
 - No admin rights and no extra tools (such as WiX) are needed to build the folder
 
@@ -59,6 +60,9 @@ the JDK that runs the build, so that JDK must be 21 or newer.
    time it runs, wherever its folder is writable.
 
 4. Check it: double-click `target\jpackage\EVM Tracker\EVM Tracker.exe`, open a tracker file and save it.
+
+   The library licenses are in `EVM Tracker\app\THIRD-PARTY-NOTICES.md` and `EVM Tracker\app\licenses`, and the Java
+   runtime's are in `EVM Tracker\runtime\legal`. Leave them in place.
 
 ## 2. Hand it to IT
 

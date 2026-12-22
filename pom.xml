@@ -48,6 +48,14 @@
   </dependencies>
 
   <build>
+    <resources>
+      <resource><directory>src/main/resources</directory></resource>
+      <!-- the libraries' license and notice texts travel inside the jar -->
+      <resource>
+        <directory>${project.basedir}</directory>
+        <includes><include>THIRD-PARTY-NOTICES.md</include><include>licenses/**</include></includes>
+      </resource>
+    </resources>
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
@@ -148,6 +156,8 @@
                   <target>
                     <delete dir="${app.work}"/>
                     <copy file="${project.build.directory}/evm-tracker-${project.version}-all.jar" todir="${app.work}/input"/>
+                    <!-- license and notice texts, readable in the app folder without opening the jar -->
+                    <copy todir="${app.work}/input"><fileset dir="${project.basedir}" includes="THIRD-PARTY-NOTICES.md,licenses/**"/></copy>
                     <!-- 1. a private Java runtime holding only the modules the app uses -->
                     <exec executable="${app.jdk.bin}/jlink" failonerror="true">
                       <arg value="--add-modules"/><arg value="${app.modules}"/>

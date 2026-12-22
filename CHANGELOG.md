@@ -10,6 +10,7 @@ a new patch number (0.2.**1**) only fixes problems. Every release works with tra
 - **Libraries updated to clear every known vulnerability.** Apache POI 5.2.5 → 5.5.1 (brings Commons Compress 1.25.0 → 1.28.0), Log4j 2.24.3 → 2.25.6 and JFreeChart 1.5.4 → 1.5.6. This fixes CVE-2025-31672 (POI), CVE-2024-25710 and CVE-2024-26308 (Commons Compress), and CVE-2025-68161, CVE-2026-34477, CVE-2026-34478, CVE-2026-34479, CVE-2026-34480 and CVE-2026-49844 (Log4j). All updated libraries also run on Java 21.
 
 ### Added
+- **Library licenses.** `THIRD-PARTY-NOTICES.md` lists every library in the app with its license, and `licenses` holds the full texts. Both are now inside the jar and the Windows app folder. The Windows build steps now say to use Eclipse Temurin rather than Oracle's JDK 21, whose newer updates can need a paid subscription.
 - **Windows app with its own Java runtime.** `mvn package -P windows-app` (run on Windows with JDK 21 or newer) builds a folder with `EVM Tracker.exe` and a cut-down private Java runtime, plus a zip and its SHA-256 checksum, so computers need no Java installed. Steps in `docs/windows-app.md`.
 - **Software bill of materials (SBOM).** `mvn package` now also writes `target/evm-tracker-sbom.json` and `.xml` (CycloneDX 1.6), listing every library inside the app jar with its version, license and checksums, for IT and security reviews.
 
