@@ -108,6 +108,10 @@ When the base workbook changes, these need review:
 - `Thresholds.CURRENT_TEMPLATE`: the version the app expects, and warns about when a file differs.
 - The test workbooks in `src/test/resources/golden` and the samples. Make new ones with the `MakeSample` tool.
 
+### Other documents to revisit
+
+- **Desk cards (12.08.26):** they assume that only Excel is used, so they need an update to cover the app. They are left as they are for now, because they are expected to be overtaken by events (OBE) once development is complete.
+
 ## 5. What the procedure and desk cards ask for
 
 These come from the procedure (DRAFT, aligned to v7.1) and are not in the workbook itself.
