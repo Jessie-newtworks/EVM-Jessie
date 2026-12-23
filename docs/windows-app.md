@@ -4,9 +4,9 @@ The EVM Tracker can be shipped as a folder holding `EVM Tracker.exe` and a priva
 computers that run it need no Java installed. The runtime is used only by the app: it is not added to the
 system path and other programs can't use it.
 
-The build makes this folder with two tools that come with the JDK:
+The build makes this folder in three steps, using two tools that come with the JDK (`jlink` and `jpackage`):
 
-1. `jlink` builds a cut-down Java runtime with only the modules the app uses (about 60 MB instead of the full JDK).
+1. `jlink` builds a cut-down Java runtime with only the modules the app uses (about 80 MB instead of the full JDK).
 2. A short training run of the app records the classes it uses in a class-data archive, `evm-tracker.jsa`, which
    makes each start about a third faster.
 3. `jpackage` puts the app jar, the archive and that runtime in one folder, with a Windows launcher, `EVM Tracker.exe`.
@@ -14,7 +14,26 @@ The build makes this folder with two tools that come with the JDK:
 The app itself is the same `evm-tracker-<version>-all.jar`, compiled for Java 21. The bundled runtime comes from
 the JDK that runs the build, so that JDK must be 21 or newer.
 
-## 1. Build it (once per release, on a Windows computer)
+## 1. Build it
+
+### The official copy, for IT (built on GitHub)
+
+The copy that goes to IT is built on GitHub, not on anyone's own computer, so it always comes from an exact, reviewed version of
+the code. The workflow is `.github/workflows/windows-app.yml`.
+
+1. Set the new version number in `pom.xml` and in `VERSION` in `TrackerApp.java`, move the Unreleased entries in
+   `CHANGELOG.md` under it, and merge that to `main`.
+2. Tag that commit on `main` with the same number, for example `v0.4.0`. The build stops if the tag and `pom.xml` differ.
+3. GitHub builds the app on a clean Windows computer with the latest Eclipse Temurin 21, and runs all the tests.
+4. Open the repository's **Actions** tab, choose the run for the tag, and download `EVM-Tracker-<tag>` under **Artifacts**.
+   It holds the app zip, its checksum, the jar and the SBOM. GitHub deletes it after 90 days, so keep a copy with the release
+   records.
+
+To try a build without making a release, choose **Actions → Windows app → Run workflow**.
+
+### A test copy, on your own Windows computer
+
+Use this for testing only.
 
 `jpackage` can only build for the system it runs on, so build the Windows app on Windows.
 
@@ -66,7 +85,7 @@ the JDK that runs the build, so that JDK must be 21 or newer.
 
 ## 2. Hand it to IT
 
-Send IT the zip, its `.sha256` checksum, the SBOM (`evm-tracker-sbom.json`) and the CHANGELOG entry. IT checks the
+Send IT the files from the GitHub build: the zip, its `.sha256` checksum and the SBOM (`evm-tracker-sbom.json`), with the CHANGELOG entry. IT checks the
 checksum with:
 
 ```
@@ -88,8 +107,8 @@ Settings, backups and logs stay in `%USERPROFILE%\.evm-tracker\`, outside the ap
 
 ## 4. Update
 
-1. Build the new version as in step 1. Use the latest JDK update each time, so the bundled runtime gets Java's
-   security fixes. Oracle and the OpenJDK builds publish these every quarter (January, April, July and October).
+1. Build the new version on GitHub as in step 1. It uses the latest Temurin 21 update each time, so the bundled runtime gets
+   Java's security fixes. Oracle and the OpenJDK builds publish these every quarter (January, April, July and October).
 2. Replace the whole `EVM Tracker` folder with the new one. Users' settings, backups and logs are not touched.
 3. To roll back, put the previous folder back.
 

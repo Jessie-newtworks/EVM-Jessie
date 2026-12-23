@@ -1,3 +1,4 @@
 target/
 *.bak
 dependency-reduced-pom.xml
+*.inuse.txt

@@ -11,6 +11,7 @@ a new patch number (0.2.**1**) only fixes problems. Every release works with tra
 
 ### Added
 - **Library licenses.** `THIRD-PARTY-NOTICES.md` lists every library in the app with its license, and `licenses` holds the full texts. Both are now inside the jar and the Windows app folder. The Windows build steps now say to use Eclipse Temurin rather than Oracle's JDK 21, whose newer updates can need a paid subscription.
+- **Official Windows builds on GitHub.** Pushing a version tag such as `v0.4.0` builds and tests the Windows app on a clean GitHub computer, and keeps the zip, checksum, jar and SBOM for download. Steps in `docs/windows-app.md`.
 - **Windows app with its own Java runtime.** `mvn package -P windows-app` (run on Windows with JDK 21 or newer) builds a folder with `EVM Tracker.exe` and a cut-down private Java runtime, plus a zip and its SHA-256 checksum, so computers need no Java installed. Steps in `docs/windows-app.md`.
 - **Software bill of materials (SBOM).** `mvn package` now also writes `target/evm-tracker-sbom.json` and `.xml` (CycloneDX 1.6), listing every library inside the app jar with its version, license and checksums, for IT and security reviews.
 
@@ -91,7 +92,8 @@ First release: the v7.2 Excel tracker as a Java 8 desktop app.
 - **A tab for every sheet in the workbook:** Dashboard (with the Enclosure 4 red/amber/green thresholds), Checks, Detail, Weekly, Forecast, CR_Log, Mods, Lines, Baseline, CLINs and Setup.
 - User guide (README) and design document.
 
-[0.3.0]: https://github.com/Jessie-newtworks/evm-jessie/compare/2fb2d8d...DEV
+[Unreleased]: https://github.com/Jessie-newtworks/evm-jessie/compare/29d5a98...main
+[0.3.0]: https://github.com/Jessie-newtworks/evm-jessie/compare/2fb2d8d...29d5a98
 [0.2.1]: https://github.com/Jessie-newtworks/evm-jessie/commit/2fb2d8d
 [0.2.0]: https://github.com/Jessie-newtworks/evm-jessie/commit/38ae707
 [0.1.0]: https://github.com/Jessie-newtworks/evm-jessie/commit/152d6bc

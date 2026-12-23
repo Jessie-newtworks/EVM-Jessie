@@ -1,9 +1,9 @@
 @startuml evm-tracker-class-diagram
-' EVM Tracker 0.2.1 (Java 8 Swing desktop app) - class / package diagram
+' EVM Tracker (Java 21 Swing desktop app) - class / package diagram
 ' Source: jessie-newtworks/evm-jessie, branch main, src/main/java/org/evmtracker
 ' Main classes and relationships only; private helpers, inner table models and renderers are left out.
 
-title EVM Tracker 0.2.1 — class diagram (org.evmtracker)
+title EVM Tracker — class diagram (org.evmtracker)
 
 skinparam shadowing false
 skinparam classAttributeIconSize 0
@@ -38,6 +38,7 @@ package "ui  (Swing desktop UI)" <<ui>> {
     + folders : List<File>
     + backupDir : File
     + lastFile : String
+    + windowBounds : Rectangle
     + {static} load() : AppSettings
     + save()
   }
@@ -120,6 +121,26 @@ package "ui  (Swing desktop UI)" <<ui>> {
     + {static} ev(Engine) : LineChart
     + {static} index(Engine) : LineChart
   }
+  class LineChart {
+    + series : List<Series>
+    + levels : List<Level>
+    + draw(Graphics2D, x, y, w, h)
+    ~ tip(x, y) : String
+  }
+  class LineChartPanel <<JComponent>> {
+    ~ setChart(LineChart)
+  }
+  class BusyCover <<JComponent>> {
+    + start(message)
+    + stop()
+    + isBusy() : boolean
+  }
+  class ErrorReporter <<utility>> {
+    + LOG_DIR : File
+    + {static} install(Component)
+    + {static} error(owner, what, Throwable)
+    + {static} openLogFolder(Component)
+  }
   class Thresholds <<utility>> {
     + {static} evaluate(Engine, LocalDate) : List<Result>
   }
@@ -161,6 +182,7 @@ package "present  (PMO review deck)" <<present>> {
     text(...) / textTop(...)
     rect(...) / ellipse(...)
     image(...)
+    chart(LineChart, x, y, w, h)
   }
   class G2Canvas
   class PptxCanvas
@@ -230,6 +252,9 @@ package "io  (Excel workbook read / write via Apache POI)" <<io>> {
     + {static} read(File) : Project
     + {static} read(Workbook) : Project
   }
+  class StreamingSheets {
+    ~ {static} read(File, names) : Map<String, Cells>
+  }
   class TemplateWriter <<utility>> {
     + {static} save(Project, File, backupDir)
     + {static} write(Project, XSSFWorkbook)
@@ -286,6 +311,7 @@ ConditionReport ..> Mod : crNo / modNo link
 
 ' --- io
 TemplateReader ..> Project : <<creates>>
+TemplateReader ..> StreamingSheets : input sheets only
 TemplateWriter ..> Project : writes
 
 ' --- calc pipeline
@@ -311,6 +337,8 @@ TrackerApp ..> PortfolioWindow : opens
 TrackerApp ..> TemplateReader : open
 TrackerApp ..> TemplateWriter : save
 TrackerApp ..> ProjectContext : <<creates>>
+TrackerApp *-- BusyCover
+TrackerApp ..> ErrorReporter
 LibraryPanel --> AppSettings
 ProjectContext --> Project
 ProjectContext --> Engine : recalculates via Engine.run
@@ -345,6 +373,9 @@ ListTableModel o-- "*" Col
 LinesPanel ..> Tables
 ModsPanel ..> Tables
 DashboardPanel ..> Charts
+DashboardPanel *-- "2" LineChartPanel
+LineChartPanel --> LineChart
+Charts ..> LineChart : <<creates>>
 DashboardPanel ..> Thresholds
 Thresholds --> Level
 Charts ..> Engine
@@ -362,6 +393,7 @@ Deck ..> Summary
 Deck ..> "*" Slide : <<creates>>
 Deck ..> Charts
 Slide ..> Canvas : draws on
+Canvas ..> LineChart
 Canvas <|.. G2Canvas
 Canvas <|.. PptxCanvas
 PresentWindow ..> G2Canvas : on screen

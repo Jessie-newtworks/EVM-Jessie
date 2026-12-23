@@ -1,0 +1,64 @@
+# Builds the official Windows app from a version tag. See docs/windows-app.md.
+name: Windows app
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+  pull_request:
+    paths: ['.github/workflows/windows-app.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          check-latest: true
+          cache: maven
+
+      - name: Check that the tag matches the version in the code
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        run: |
+          $pom = ([xml](Get-Content pom.xml)).project.version
+          $app = (Select-String -Path src/main/java/org/evmtracker/ui/TrackerApp.java -Pattern 'VERSION = "([^"]+)"').Matches[0].Groups[1].Value
+          if ("v$pom" -ne $env:GITHUB_REF_NAME -or $pom -ne $app) {
+            Write-Error "Tag $env:GITHUB_REF_NAME, pom.xml $pom and TrackerApp $app must all be the same version."
+            exit 1
+          }
+
+      - name: Build, test and package
+        shell: pwsh
+        run: mvn -B clean package "-Pwindows-app"
+
+      - name: Check the app folder
+        shell: pwsh
+        run: |
+          $app = 'target/jpackage/EVM Tracker'
+          foreach ($f in 'EVM Tracker.exe', 'runtime/release', 'app/THIRD-PARTY-NOTICES.md', 'app/licenses') {
+            if (-not (Test-Path "$app/$f")) { Write-Error "Missing $f"; exit 1 }
+          }
+          if (-not (Test-Path "$app/app/evm-tracker.jsa")) { Write-Warning 'No start-up archive (evm-tracker.jsa); the app will start more slowly.' }
+          Get-Content "$app/runtime/release"
+          Get-Content target/jpackage/*.sha256
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: EVM-Tracker-${{ github.ref_type == 'tag' && github.ref_name || 'test-build' }}
+          retention-days: ${{ github.ref_type == 'tag' && 90 || 14 }}
+          if-no-files-found: error
+          path: |
+            target/jpackage/EVM-Tracker-*-app.zip
+            target/jpackage/EVM-Tracker-*-app.zip.sha256
+            target/evm-tracker-*-all.jar
+            target/evm-tracker-sbom.json
+            target/evm-tracker-sbom.xml
