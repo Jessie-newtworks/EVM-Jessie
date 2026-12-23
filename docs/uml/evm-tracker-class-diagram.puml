@@ -117,8 +117,8 @@ package "ui  (Swing desktop UI)" <<ui>> {
     + {static} withButtons(...) : JPanel
   }
   class Charts <<utility>> {
-    + {static} ev(Engine) : JFreeChart
-    + {static} index(Engine) : JFreeChart
+    + {static} ev(Engine) : LineChart
+    + {static} index(Engine) : LineChart
   }
   class Thresholds <<utility>> {
     + {static} evaluate(Engine, LocalDate) : List<Result>

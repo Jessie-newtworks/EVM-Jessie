@@ -5,7 +5,6 @@ import org.evmtracker.calc.Grid;
 import org.evmtracker.calc.Timeline;
 import org.evmtracker.model.Project;
 import org.evmtracker.present.Deck;
-import org.jfree.chart.ChartPanel;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -31,7 +30,7 @@ public class DashboardPanel extends JPanel implements ProjectContext.Listener {
     private final List<JLabel> sections = new ArrayList<>();
     private final List<Tile> tiles = new ArrayList<>();
     private JPanel thresholdGrid;
-    private ChartPanel evChart, indexChart;
+    private LineChartPanel evChart, indexChart;
     private String shape;
 
     // the figures being laid out by build()
@@ -215,8 +214,8 @@ public class DashboardPanel extends JPanel implements ProjectContext.Listener {
         body.add(Box.createVerticalStrut(4));
         JPanel charts = new JPanel(new GridLayout(1, 2, 8, 8));
         charts.setBackground(Color.WHITE);
-        evChart = new ChartPanel(null);
-        indexChart = new ChartPanel(null);
+        evChart = new LineChartPanel();
+        indexChart = new LineChartPanel();
         charts.add(evChart);
         charts.add(indexChart);
         charts.setAlignmentX(LEFT_ALIGNMENT);

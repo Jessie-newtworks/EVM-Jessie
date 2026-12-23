@@ -1,5 +1,7 @@
 package org.evmtracker.present;
 
+import org.evmtracker.ui.LineChart;
+
 import java.awt.*;
 import java.awt.font.FontRenderContext;
 import java.awt.font.LineBreakMeasurer;
@@ -75,10 +77,9 @@ public class G2Canvas implements Canvas {
         g.fill(new Ellipse2D.Double(x, y, w, h));
     }
 
-    @Override public void chart(org.jfree.chart.JFreeChart ch, double x, double y, double w, double h) {
+    @Override public void chart(LineChart ch, double x, double y, double w, double h) {
         // straight onto the slide's graphics, so it is as sharp as the text at any screen size
-        ch.setBackgroundPaint(Color.WHITE);
-        ch.draw(g, new Rectangle2D.Double(x, y, w, h));
+        ch.draw(g, x, y, w, h);
     }
 
     @Override public void image(BufferedImage img, double x, double y, double w, double h) {

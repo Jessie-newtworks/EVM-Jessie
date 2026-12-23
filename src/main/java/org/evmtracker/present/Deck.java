@@ -4,9 +4,9 @@ import org.evmtracker.calc.Grid;
 import org.evmtracker.present.Canvas.Align;
 import org.evmtracker.ui.Charts;
 import org.evmtracker.ui.Fmt;
+import org.evmtracker.ui.LineChart;
 import org.evmtracker.ui.Thresholds;
 import org.evmtracker.ui.Thresholds.Level;
-import org.jfree.chart.JFreeChart;
 
 import java.awt.*;
 import java.awt.geom.Rectangle2D;
@@ -212,7 +212,7 @@ public final class Deck {
 
     static final class Trends implements Slide {
         final Summary s;
-        private JFreeChart ev, idx;
+        private LineChart ev, idx;
         Trends(Summary s) { this.s = s; }
 
         @Override public void draw(Canvas c, int page, int pages) {
