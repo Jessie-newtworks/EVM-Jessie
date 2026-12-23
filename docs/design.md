@@ -1,7 +1,7 @@
-# Contract Performance Tracker v7.2 → Java 8: workbook analysis and proposed design
+# Contract Performance Tracker v7.2 in Java: workbook analysis and design
 
 Source: `12.16.26_Contract_Performance_Tracker_v7.2_TEMPLATE.xlsx` (blank template, no sample data).
-Prepared 12/17/2026.
+Prepared 12/17/2026. Brought up to date with the code on 12/23/2026.
 
 ## 1. What the workbook is
 
@@ -70,66 +70,58 @@ A weekly earned-value tracker for one contract or task order (not a certified EV
 
 **Roll-ups on Detail.** By line, by cost type, by CLIN (with funds test), by charge code, by CLIN × cost type, reserve by year and by line, CPFF cost + reserve + fee view, and profit/fee percentages.
 
-## 4. Proposed Java 8 design
+## 4. How the app is built
 
-A class diagram of the code as built (v0.2.1) is in [`uml/evm-tracker-class-diagram.svg`](uml/evm-tracker-class-diagram.svg); its PlantUML source is [`uml/evm-tracker-class-diagram.puml`](uml/evm-tracker-class-diagram.puml). Regenerate with `java -jar plantuml.jar -tsvg docs/uml/evm-tracker-class-diagram.puml` (and again with `-tpng` for the PNG); PlantUML needs Graphviz installed.
+A class diagram is in [`uml/evm-tracker-class-diagram.svg`](uml/evm-tracker-class-diagram.svg); its PlantUML source is [`uml/evm-tracker-class-diagram.puml`](uml/evm-tracker-class-diagram.puml). Regenerate it with `java -DPLANTUML_LIMIT_SIZE=8192 -jar plantuml.jar -tsvg docs/uml/evm-tracker-class-diagram.puml` (and again with `-tpng` for the PNG); PlantUML needs Graphviz installed.
 
-**Build.** Maven, Java 8 target (`maven.compiler.source/target 1.8`). Money is `BigDecimal`, dates are `java.time.LocalDate`.
+The app is a Java 21 Swing desktop program in one Maven module. The .xlsx file stays the record; there is no database and no file format of its own.
 
-> **As built (Dec 17):** the app is one Maven module (packages `model`, `calc`, `io`, `ui`) and the engine uses `double` with Excel date serials, the same arithmetic Excel uses, so results match the workbook cell for cell. The .xlsx file stays the record; there are no JSON project files. See the README.
+| Package | What it does | Main classes |
+|---|---|---|
+| `model` | The inputs typed into the workbook | `Project`, `Line`, `Clin`, `Mod`, `ConditionReport` |
+| `calc` | The calculation engine. One class per workbook area, so each number can be traced back to a sheet | `Engine`, `Timeline`, `Forecast`, `Detail`, `Checks`, `SheetViews` |
+| `io` | Reads and writes the workbook with Apache POI | `TemplateReader`, `StreamingSheets`, `TemplateWriter` |
+| `present` | The PMO review slides, drawn once for both the screen and PowerPoint | `Summary`, `Deck`, `PresentWindow`, `PptxExport` |
+| `ui` | The windows, tabs and charts | `TrackerApp`, `ProjectPanel`, `DashboardPanel`, `PortfolioWindow`, `LineChart`, `Thresholds`, `EditLock` |
 
-```
-evm-tracker/
-  evm-core/        domain model + calculation engine (no UI, no I/O dependencies)
-  evm-io/          Excel import/export of the v7.2 template (Apache POI), JSON project files
-  evm-app/         the user-facing app (desktop / web / CLI: your choice)
-```
+**Engine.** `Engine.run(Project)` turns the inputs into every calculated figure and touches no files or screens, so it is easy to test. It uses `double` and Excel date serials, the same arithmetic Excel uses, so its results match the workbook cell for cell.
 
-**Domain (evm-core `model`).**
-- `Contract`: `ContractType` enum and award values
-- `ProjectSettings`: entry bases, calendar, thresholds, as-of override
-- `CostType`: name and fee %
-- `Clin`
-- `Line`: `EarnedBy` enum, initial/growth hours and $, dates, fee override
-- `Mod`: `ModType` enum
-- `ConditionReport`: `CrStatus` and `CrTag` enums
-- `ReserveSettings`: factor, FY start month, escalation by year, scope flags
-- `BaselinePlan` (line → period → qty), `WeeklyEntry` (line × period: hours, cost, progress), `ProjectWeek` (commitments, Finance EAC, billed, flags, outlook), `LineForecast` (rate override, typed ETC/risk, to-go by period)
-- `Project`: the aggregate root holding all of the above
+**Reading.** Only the eight input sheets are read, streamed straight from the file. The calculated sheets, which make up most of a tracker, are skipped. If a file can't be streamed, the whole workbook is loaded instead.
 
-**Engine (evm-core `calc`), one class per workbook area so each number can be traced back to a sheet.**
-- `PeriodCalendar`: period ends, data date, fiscal year of a period
-- `TimelineCalculator`: to-date series, planned %, earned %, per-period PV/EV/AC/CPI/SPI
-- `ForecastCalculator`: estimate-source rule, $/hr, to-go curve, commitment spread
-- `ManagementReserveCalculator`: by component, year and line
-- `ContractPositionCalculator`: initial / current / in-force values from Mods
-- `FeeRevenueCalculator`: strategy per contract type (`FfpRules`, `CpffCompletionRules`, `CpffLoeRules`, `TmRules`)
-- `FundsTestCalculator`: Limitation of Cost/Funds
-- `GrowthCalculator`: CR roll-up
-- `RollupService`: by line, cost type, CLIN, charge code, CLIN × cost type
-- `ChecksEngine`: each of the ~60 checks as a small `Check` implementation returning LOOK/Info plus detail
-- `EvmSnapshot`: an immutable result object holding everything the Dashboard and Detail show
+**Writing.** Only input cells are written back, never a formula. The app backs up the file, writes a temporary copy and swaps it in, and tells Excel to recalculate on open.
 
-The engine is a pure function `Project → EvmSnapshot`, so it is easy to test and drives any UI.
+**Charts.** The app draws its own charts with Java 2D (`LineChart`). The PowerPoint export makes native, editable charts from the same data.
 
-**Fidelity testing.** Fill copies of the template with sample projects (one per contract type), let LibreOffice recalculate them (available here), then run JUnit tests that import the same inputs and assert the engine matches Detail, Timeline and Checks cell by cell. This is how we prove the Java numbers equal the spreadsheet's.
+**Libraries.** Only Apache libraries ship in the app; [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md) lists them. The class `com.zaxxer.sparsebits.SparseBitSet` is the app's own code. It carries that name because POI looks for it.
 
-**What the app removes or keeps.** It drops the fixed limits (40 lines, 265 periods, etc.) and the protection/tint conventions, which become role-based input screens and validation. Excel import/export of the v7.2 layout is kept so existing files can be loaded and results handed back to Finance.
+**Capacity.** The workbook's limits still apply (40 lines, 265 periods, 10 CLINs, 100 mods, 200 CRs), because the app saves into the same sheets.
 
-## 5. What the procedure and desk cards add
+**Checking the math.** `GoldenTest` runs the engine on 10 test workbooks that LibreOffice recalculated, and compares 68,333 cells in each across Detail, Checks, Lines, Baseline, Forecast, Timeline and Setup.
 
-These come from the procedure (DRAFT, aligned to v7.1) and do not appear in the workbook itself:
+### What depends on the template's layout
 
-- **Hosting and handling.** Tracker files are proprietary and stay in an approved SharePoint library in the company's GCC High environment. A web app would have to be hosted inside that boundary and approved under the System Security Plan. A desktop app that reads and writes the .xlsx in that library fits today's controls with no new hosting.
-- **The .xlsx is the record.** Issued period copies (`<TaskOrder>_Tracker_<YYYY-MM>_P<nn>_v<n>.xlsx`), baseline copies and PDF briefs are the records kept for six years. The app should therefore export the exact v7.2 layout and a Dashboard PDF, not only its own format.
-- **Period issue and locking.** Weeks in an issued period are not revised; corrections are re-issued as v2, v3, and so on. The app can enforce this with an "issue period" action that freezes those weeks and records a snapshot.
-- **File log.** Baseline approval, budget changes for contract actions, booked EAC changes and issues are logged. This maps to an audit log in the app.
-- **Management thresholds (Enclosure 4).** Amber and red triggers for CPI, SPI, VAC %, TCPI, funds %, days to threshold, growth %, margin, funds required, data-date age and template version, plus PM "explain/act" signals. The workbook does not color these, so the app can add a red/amber/green status as a new `ThresholdEvaluator` with values the PMO can edit.
-- **Microsoft Project (optional, Enclosure 10).** It supplies baseline dates and the weekly plan, physical % complete, and remaining work by week. This could be a later import (MPXJ reads .mpp on Java 8).
+When the base workbook changes, these need review:
 
-## 6. Open questions
+- `TemplateReader` and `TemplateWriter`: the cell addresses of every input.
+- The `calc` package: the formulas and the cell addresses it reports against.
+- `src/main/resources/layout`: the Detail and Checks screens. Rebuild them with the `ExtractLayout` tool.
+- `Thresholds.CURRENT_TEMPLATE`: the version the app expects, and warns about when a file differs.
+- The test workbooks in `src/test/resources/golden` and the samples. Make new ones with the `MakeSample` tool.
 
-1. **App type** (asked separately): desktop (JavaFX or Swing), web (Spring Boot 2.7, the last line that supports Java 8, plus a browser UI), or CLI/library. For a web app, can IT host it inside GCC High?
-2. **Repository**: is there an existing GitHub repo, or should one be created? Nothing is pushed until you say.
-3. **Storage**: a single project file (JSON, or the .xlsx itself) vs. a database (H2/SQLite, needed for multi-user web).
-4. **Users**: single user on one machine, or several roles (Contracts, FA, Production, PM) editing the same project?
+### Other documents to revisit
+
+- **Desk cards (12.08.26):** they assume that only Excel is used, so they need an update to cover the app. They are left as they are for now, because they are expected to be overtaken by events (OBE) once development is complete.
+
+## 5. What the procedure and desk cards ask for
+
+These come from the procedure (DRAFT, aligned to v7.1) and are not in the workbook itself.
+
+| Requirement | In the app |
+|---|---|
+| Files stay in the approved SharePoint library in the GCC High environment | Yes. The app opens the synced copy, and nothing is hosted elsewhere |
+| The .xlsx is the record | Yes. The app saves into the same workbook |
+| Management thresholds (Enclosure 4) as red, amber and green | Yes, on the Dashboard, in the Portfolio and on the slides. The values are fixed in the code (`Thresholds`) |
+| Dashboard PDF for the brief | No. The app exports PowerPoint slides; use Excel for the Dashboard PDF |
+| Period issue and locking (issued weeks are not revised; corrections are re-issued) | Not built. Done by hand, as the procedure describes |
+| File log of baseline approvals, budget changes and issues | Not built. Kept by hand |
+| Microsoft Project import (optional, Enclosure 10) | Not built |

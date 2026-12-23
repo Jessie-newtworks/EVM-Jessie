@@ -1,12 +1,16 @@
 # EVM Tracker desktop app: user guide
 
-Version 0.3.0, built Dec 17, 2026. It works with Contract Performance Tracker template v7.2.
+This guide covers the current code on `main`, which works with Contract Performance Tracker template v7.2. **Help → About** still shows version 0.3.0, because nothing has been released since. What has changed since then is under Unreleased in [CHANGELOG.md](CHANGELOG.md).
 
 ## What it is
 
 The app is a Java 21 desktop program that opens and saves the same v7.2 tracker workbooks you keep in SharePoint. The .xlsx file stays the record. The app reads the input cells, recalculates everything in Java, and writes only the input cells back. It never writes over a formula, so the workbook still opens and works in Excel as before.
 
 ## Running it
+
+There is no ready-made download in this repository. Build the app from the source first: `mvn package` makes the jar in `target`, and `mvn package -P windows-app` makes the Windows app.
+
+To run the jar:
 
 1. You need Java 21 or newer (a JRE is enough).
 2. Copy `evm-tracker-0.3.0-all.jar` anywhere you like.
@@ -59,6 +63,7 @@ The tabs follow the workbook, except that Weekly sits next to the Dashboard beca
 - Blue cells are inputs you can edit. Gray cells are calculated.
 - Every edit recalculates the whole tracker right away.
 - The Dashboard shows the Enclosure 4 thresholds (CPI, SPI, VAC, LOC/LOF and others) as red, amber or green.
+- Point at a line on a Dashboard chart to see its date and value. To copy or print a chart, export the slides to PowerPoint.
 - Checks and Detail are laid out like the sheets in the workbook.
 
 ## Saving and backups
@@ -77,7 +82,7 @@ The tabs follow the workbook, except that Weekly sits next to the Dashboard beca
 ## Things to know
 
 - **Cached values in the file.** After the app saves, the workbook's stored formula results are out of date until someone opens the file in Excel. The app tells Excel to recalculate on open. Until that happens, the SharePoint preview and anything that reads the stored values (Power BI, for example) show the old numbers.
-- **How accuracy was checked.** I filled 10 test workbooks covering all four contract types, monthly, biweekly and weekly periods, no fee, no reserve, LOF and output basis. LibreOffice recalculated each one. The app's results match all 68,333 calculated cells in each file. LibreOffice was the reference, not Excel, so a spot check of one real tracker against Excel is still worth doing.
+- **How accuracy was checked.** Ten test workbooks were filled with made-up data, covering all four contract types, monthly, biweekly and weekly periods, no fee, no reserve, LOF and output basis. LibreOffice recalculated each one. The app's results match all 68,333 calculated cells compared in each file. LibreOffice was the reference, not Excel, so a spot check of one real tracker against Excel is still worth doing.
 - **Not built yet:** period lock/issue, the file log, and MS Project import from the procedure.
 - **Keep exported decks in SharePoint.** They hold the same contract data as the trackers.
 
@@ -88,6 +93,7 @@ The libraries in the app are free for commercial use. [THIRD-PARTY-NOTICES.md](T
 ## For developers
 
 - Source: this repository (Maven project). Run `mvn package` to build the jar and run the tests, with JDK 21 or newer. The same build writes a CycloneDX software bill of materials to `target/evm-tracker-sbom.json` (and `.xml`) listing every bundled library, its version, license and checksums.
+- Official builds for IT are made on GitHub from a version tag. The steps are in [docs/windows-app.md](docs/windows-app.md).
 - Packages: `model` (inputs), `calc` (the engine, which matches the workbook cell for cell), `io` (POI reader and writer), `present` (the slides, drawn once for both the screen and PowerPoint), `ui` (Swing).
 - `GoldenTest` compares the engine against the recalculated workbooks in `src/test/resources/golden`. Building and testing need only Java and Maven.
 - The project is all Java. Two developer tools live with the tests, in `src/test/java/org/evmtracker/tools`. Neither is part of the app or the jar.
