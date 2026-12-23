@@ -81,6 +81,10 @@ The tabs follow the workbook, except that Weekly sits next to the Dashboard beca
 - **Not built yet:** period lock/issue, the file log, and MS Project import from the procedure.
 - **Keep exported decks in SharePoint.** They hold the same contract data as the trackers.
 
+## Licenses
+
+The libraries in the app are free for commercial use. [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) lists each one with its license, and says what to include if the app is ever given to someone outside the company. The full texts are in [licenses](licenses). Both are also inside the jar and the Windows app folder.
+
 ## For developers
 
 - Source: this repository (Maven project). Run `mvn package` to build the jar and run the tests, with JDK 21 or newer. The same build writes a CycloneDX software bill of materials to `target/evm-tracker-sbom.json` (and `.xml`) listing every bundled library, its version, license and checksums.
