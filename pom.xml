@@ -22,11 +22,12 @@
       <groupId>org.apache.poi</groupId>
       <artifactId>poi-ooxml</artifactId>
       <version>${poi.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.jfree</groupId>
-      <artifactId>jfreechart</artifactId>
-      <version>1.5.6</version>
+      <!-- Small open source projects the app ships without. curvesapi: POI uses it only for Visio drawings.
+           SparseBitSet: replaced by our own class of the same name in src/main/java/com/zaxxer/sparsebits. -->
+      <exclusions>
+        <exclusion><groupId>com.zaxxer</groupId><artifactId>SparseBitSet</artifactId></exclusion>
+        <exclusion><groupId>com.github.virtuald</groupId><artifactId>curvesapi</artifactId></exclusion>
+      </exclusions>
     </dependency>
     <!-- logging: the app writes ~/.evm-tracker/logs/evm-tracker.log (config in src/main/resources/log4j2.xml) -->
     <dependency>

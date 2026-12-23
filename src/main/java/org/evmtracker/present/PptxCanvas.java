@@ -15,21 +15,11 @@ import org.apache.poi.xddf.usermodel.XDDFPresetLineDash;
 import org.apache.poi.xddf.usermodel.XDDFShapeProperties;
 import org.apache.poi.xddf.usermodel.XDDFSolidFillProperties;
 import org.apache.poi.xddf.usermodel.chart.*;
-import org.evmtracker.calc.Xl;
 import org.evmtracker.ui.Fmt;
-import org.jfree.chart.JFreeChart;
-import org.jfree.chart.axis.NumberAxis;
-import org.jfree.chart.plot.ValueMarker;
-import org.jfree.chart.plot.XYPlot;
-import org.jfree.chart.renderer.xy.XYItemRenderer;
-import org.jfree.chart.ui.Layer;
-import org.jfree.data.time.TimeSeries;
-import org.jfree.data.time.TimeSeriesCollection;
+import org.evmtracker.ui.LineChart;
 
 import javax.imageio.ImageIO;
 import java.awt.BasicStroke;
-import java.time.Instant;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.TreeSet;
@@ -96,54 +86,34 @@ public class PptxCanvas implements Canvas {
      * with PowerPoint's own chart tools, and its numbers are in the chart's data sheet (Edit Data). Horizontal
      * reference lines (BAC, 1.00) become dashed series; the axis range and money format follow the screen chart.
      */
-    @Override public void chart(JFreeChart ch, double x, double y, double w, double h) {
-        XYPlot plot = ch.getXYPlot();
-        TimeSeriesCollection ds = (TimeSeriesCollection) plot.getDataset();
-        XYItemRenderer rend = plot.getRenderer();
+    @Override public void chart(LineChart ch, double x, double y, double w, double h) {
         // one row per date across all series; a series without a value on a date leaves a gap
-        TreeSet<Long> dates = new TreeSet<>();
-        for (int s = 0; s < ds.getSeriesCount(); s++)
-            for (int i = 0; i < ds.getItemCount(s); i++) dates.add(ds.getSeries(s).getTimePeriod(i).getMiddleMillisecond());
+        TreeSet<Double> dates = new TreeSet<>();
+        for (LineChart.Series s : ch.series) dates.addAll(s.points.keySet());
         if (dates.isEmpty()) return;
-        List<Long> xs = new ArrayList<>(dates);
-        int n = xs.size();
-        Double[] cats = new Double[n];
-        for (int i = 0; i < n; i++)
-            cats[i] = Xl.serial(Instant.ofEpochMilli(xs.get(i)).atZone(ZoneId.systemDefault()).toLocalDate());
-
+        Double[] cats = dates.toArray(new Double[0]);
+        int n = cats.length;
         List<String> names = new ArrayList<>();
         List<Double[]> values = new ArrayList<>();
         List<Color> colors = new ArrayList<>();
         List<Boolean> dashed = new ArrayList<>();
-        for (int s = 0; s < ds.getSeriesCount(); s++) {
-            TimeSeries ts = ds.getSeries(s);
+        for (LineChart.Series s : ch.series) {
             Double[] v = new Double[n];
-            for (int i = 0; i < ts.getItemCount(); i++) {
-                Number num = ts.getValue(i);
-                if (num != null && !Double.isNaN(num.doubleValue()))
-                    v[xs.indexOf(ts.getTimePeriod(i).getMiddleMillisecond())] = num.doubleValue();
-            }
-            names.add(String.valueOf(ts.getKey()));
-            values.add(v);
-            colors.add(rend.getSeriesPaint(s) instanceof Color ? (Color) rend.getSeriesPaint(s) : Color.GRAY);
-            dashed.add(rend.getSeriesStroke(s) instanceof BasicStroke && ((BasicStroke) rend.getSeriesStroke(s)).getDashArray() != null);
+            for (int i = 0; i < n; i++) v[i] = s.points.get(cats[i]);
+            names.add(s.name); values.add(v); colors.add(s.color); dashed.add(s.dashed);
         }
-        for (Object o : plot.getRangeMarkers(Layer.FOREGROUND) == null ? java.util.Collections.emptyList() : plot.getRangeMarkers(Layer.FOREGROUND)) {
-            if (!(o instanceof ValueMarker)) continue;
-            ValueMarker m = (ValueMarker) o;
+        for (LineChart.Level l : ch.levels) {
             Double[] v = new Double[n];
-            java.util.Arrays.fill(v, m.getValue());
-            names.add(m.getLabel() != null ? m.getLabel() : Fmt.idx(m.getValue()) + " = on plan");
-            values.add(v);
-            colors.add(m.getPaint() instanceof Color ? (Color) m.getPaint() : Color.DARK_GRAY);
-            dashed.add(true);
+            java.util.Arrays.fill(v, l.value());
+            names.add(l.label() != null ? l.label() : Fmt.idx(l.value()) + " = on plan");
+            values.add(v); colors.add(l.color()); dashed.add(true);
         }
 
         XSLFChart chart = ppt.createChart();
         // the chart frame is placed in EMUs, not points
         double emu = org.apache.poi.util.Units.EMU_PER_POINT;
         slide.addChart(chart, new Rectangle2D.Double(x * emu, y * emu, w * emu, h * emu));
-        chart.setTitleText(ch.getTitle() == null ? "" : ch.getTitle().getText());
+        chart.setTitleText(ch.title);
         chart.setTitleOverlay(false);
         chart.getFormattedTitle().getParagraph(0).addDefaultRunProperties().setFontSize(13.0);
         XDDFDateAxis bottom = chart.createDateAxis(AxisPosition.BOTTOM);
@@ -154,12 +124,10 @@ public class PptxCanvas implements Canvas {
         left.setCrosses(AxisCrosses.AUTO_ZERO);
         left.getOrAddTextProperties().setFontSize(9.0);
         left.getOrAddMajorGridProperties().setLineProperties(line(new Color(225, 225, 225), 0.5, false));
-        java.text.NumberFormat fmt = plot.getRangeAxis() instanceof NumberAxis ? ((NumberAxis) plot.getRangeAxis()).getNumberFormatOverride() : null;
-        boolean money = fmt != null && fmt.format(1500000).startsWith("$");
-        left.setNumberFormat(money ? "[>=1000000]$#,##0.0,,\"M\";[>=1000]$#,##0,\"K\";$#,##0" : "0.00");
-        if (!plot.getRangeAxis().isAutoRange()) {
-            left.setMinimum(plot.getRangeAxis().getLowerBound());
-            left.setMaximum(plot.getRangeAxis().getUpperBound());
+        left.setNumberFormat(ch.money ? "[>=1000000]$#,##0.0,,\"M\";[>=1000]$#,##0,\"K\";$#,##0" : "0.00");
+        if (ch.range != null) {
+            left.setMinimum(ch.range[0]);
+            left.setMaximum(ch.range[1]);
         }
 
         XDDFLineChartData data = (XDDFLineChartData) chart.createData(ChartTypes.LINE, bottom, left);

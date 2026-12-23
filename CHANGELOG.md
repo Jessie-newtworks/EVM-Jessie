@@ -7,7 +7,7 @@ a new patch number (0.2.**1**) only fixes problems. Every release works with tra
 ## [Unreleased]
 
 ### Security
-- **Libraries updated to clear every known vulnerability.** Apache POI 5.2.5 → 5.5.1 (brings Commons Compress 1.25.0 → 1.28.0), Log4j 2.24.3 → 2.25.6 and JFreeChart 1.5.4 → 1.5.6. This fixes CVE-2025-31672 (POI), CVE-2024-25710 and CVE-2024-26308 (Commons Compress), and CVE-2025-68161, CVE-2026-34477, CVE-2026-34478, CVE-2026-34479, CVE-2026-34480 and CVE-2026-49844 (Log4j). All updated libraries also run on Java 21.
+- **Libraries updated to clear every known vulnerability.** Apache POI 5.2.5 → 5.5.1 (brings Commons Compress 1.25.0 → 1.28.0) and Log4j 2.24.3 → 2.25.6. This fixes CVE-2025-31672 (POI), CVE-2024-25710 and CVE-2024-26308 (Commons Compress), and CVE-2025-68161, CVE-2026-34477, CVE-2026-34478, CVE-2026-34479, CVE-2026-34480 and CVE-2026-49844 (Log4j). All updated libraries also run on Java 21.
 
 ### Added
 - **Library licenses.** `THIRD-PARTY-NOTICES.md` lists every library in the app with its license, and `licenses` holds the full texts. Both are now inside the jar and the Windows app folder. The Windows build steps now say to use Eclipse Temurin rather than Oracle's JDK 21, whose newer updates can need a paid subscription.
@@ -15,6 +15,9 @@ a new patch number (0.2.**1**) only fixes problems. Every release works with tra
 - **Software bill of materials (SBOM).** `mvn package` now also writes `target/evm-tracker-sbom.json` and `.xml` (CycloneDX 1.6), listing every library inside the app jar with its version, license and checksums, for IT and security reviews.
 
 ### Changed
+- **Only Apache libraries are left in the app.** The three from small open source projects are gone: JFreeChart, SparseBitSet and curvesapi. That also removes the only LGPL license.
+  - The app now draws the Dashboard and present-mode charts itself. The data is the same and hovering still shows the values. The gridlines and date labels look slightly different, and drag-to-zoom and the chart's right-click menu (copy, save, print) are gone.
+  - Exported PowerPoint charts are unchanged.
 - **The app now needs Java 21 (was Java 8).** It is compiled for Java 21 LTS, which gets security fixes for years longer than Java 8 and is what current libraries are moving to. It also gives sharper windows and charts on high-resolution screens. Computers without Java 21 use the Windows app above, which brings its own Java 21. Replaced the deprecated menu-shortcut call with its current form.
 - **The project is now all Java.** The two Python helper scripts are replaced by Java tools under `src/test/java/org/evmtracker/tools`:
   - `MakeSample` makes test workbooks.

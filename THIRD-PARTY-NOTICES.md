@@ -18,20 +18,18 @@ licenses requires this app's own source code to be published. The full license a
 | Apache Commons Math | 3.6.1 | 2001-2016 The Apache Software Foundation | Apache-2.0 | [commons-math3](licenses/commons-math3) |
 | Apache Log4j API | 2.25.6 | 1999-2026 The Apache Software Foundation | Apache-2.0 | [log4j-api](licenses/log4j-api) |
 | Apache Log4j Core | 2.25.6 | 1999-2012 Apache Software Foundation | Apache-2.0 | [log4j-core](licenses/log4j-core) |
-| SparseBitSet | 1.3 | Paladin Software International, Incorporated | Apache-2.0 | [sparsebitset](licenses/sparsebitset) |
-| curvesapi | 1.08 | 2005 Graph Builder | BSD-3-Clause | [curvesapi](licenses/curvesapi) |
-| JFreeChart | 1.5.6 | 2000-present David Gilbert and Contributors | LGPL-2.1-or-later | [jfreechart](licenses/jfreechart) |
 
 Some of the Apache libraries contain small parts under other permissive licenses (MIT, BSD and similar). Those terms are in
 the library's own `LICENSE.txt`.
 
-## JFreeChart (LGPL)
+## Left out on purpose
 
-This app uses JFreeChart to draw charts. JFreeChart and its use are covered by the GNU Lesser General Public License,
-version 2.1 or later. It is included unmodified, as published on Maven Central. Its source code is at
-<https://repo1.maven.org/maven2/org/jfree/jfreechart/1.5.6/jfreechart-1.5.6-sources.jar>.
+Apache POI normally brings in two libraries from small projects. Both are excluded in `pom.xml`:
 
-To use a changed version of JFreeChart, set its version in `pom.xml` and rebuild with `mvn package`.
+- **curvesapi.** POI uses it only for Visio drawings, which the app never opens.
+- **SparseBitSet.** The app has its own class, `com.zaxxer.sparsebits.SparseBitSet`, written for this app on top of Java's
+  `BitSet`. It keeps the library's name because POI looks for that name. A scan may flag the name, but none of the library's
+  code is in the app.
 
 ## Java runtime (Windows app only)
 
@@ -44,10 +42,7 @@ The runtime's license texts are in its `legal` folder and must stay there. The p
 Contractors working off-site and customers count as outside. Along with the app:
 
 1. Keep this file, the `licenses` folder and the runtime's `legal` folder with it.
-2. For JFreeChart, include `jfreechart-1.5.6-sources.jar` (link above) and this app's source or object code, so the
-   recipient can rebuild the app with a changed JFreeChart. Don't forbid them from modifying the app for their own use, or
-   from reverse engineering it to debug such changes.
-3. For the Windows app, provide the source code of the bundled OpenJDK version too.
+2. For the Windows app, provide the source code of the bundled OpenJDK version too.
 
 ## Export classification
 
